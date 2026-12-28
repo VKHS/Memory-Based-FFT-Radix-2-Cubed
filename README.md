@@ -13,7 +13,8 @@ Abdolvahab Khalili Sadaghiani · [ORCID 0000-0003-4870-2768](https://orcid.org/0
 3. [From the pipeline to a memory-based processor](#part-3)
 4. [One step further: radix 2³](#part-4)
 5. [The differences](#part-5)
-6. [Run it yourself](#part-6)
+6. [The machines in Verilog](#part-6)
+7. [Run it yourself](#part-7)
 
 **Eleven films follow the data clock by clock.** They run by themselves. To stop a film and go through it one clock at a time, download [`clock-by-clock.html`](clock-by-clock.html) and open it in a browser.
 
@@ -25,6 +26,8 @@ Abdolvahab Khalili Sadaghiani · [ORCID 0000-0003-4870-2768](https://orcid.org/0
 | Radix 2³ in the memory | [10 eight words per clock](#film-10) · [11 one word per clock](#film-11) |
 
 **The interim results have graphics of their own.** [Sections 3.2 to 3.5](#interim) show how they are stored and recalled when the pipeline becomes a memory-based processor. [Film 7](#film-7), [Film 9](#film-9) and [Figure 23](#figure-23) show what happens to them when radix 8 becomes radix 2³.
+
+**The machines are here in Verilog too.** [Section 6](#part-6) puts the crucial lines of the flow graph, the pipeline and the memory-based processor side by side and shows what changes from radix 8 to radix 2³.
 
 **The colours follow one system.**
 
@@ -618,26 +621,213 @@ These architectures at work in processors that the author of this page has publi
 
 <a id="part-6"></a>
 
-## 6. Run it yourself
+## 6. The machines in Verilog
+
+The folder [`rtl/`](rtl) holds the machines of Figure 1 and of the films as synthesizable Verilog for $`N=64`$. They follow the simulated models clock by clock: every register holds the word that the films show. All machines share the same butterfly and the same multiplier, so they all give the same bits. The R2³MDC pipeline and the memory-based processors with 2 and 4 words per clock exist only as models.
+
+| | Flow graph | Pipeline | Memory-based |
+|---|---|---|---|
+| Radix 8 | [`fft64_r8_flow_graph`](rtl/radix8/fft64_r8_flow_graph.v) | [`fft64_r8_pipeline`](rtl/radix8/fft64_r8_pipeline.v), R8SDF<br>[`fft64_r8_pipeline_mdc`](rtl/radix8/fft64_r8_pipeline_mdc.v), R8MDC | [`fft64_r8_memory`](rtl/radix8/fft64_r8_memory.v) |
+| Radix 2³ | [`fft64_r23_flow_graph`](rtl/radix2_3/fft64_r23_flow_graph.v) | [`fft64_r23_pipeline`](rtl/radix2_3/fft64_r23_pipeline.v), R2³SDF | [`fft64_r23_memory`](rtl/radix2_3/fft64_r23_memory.v), 8 words per clock<br>[`fft64_r23_memory_1`](rtl/radix2_3/fft64_r23_memory_1.v), 1 word per clock |
+
+### 6.1 Three scenarios, five crucial parts
+
+Five parts of the code decide what kind of machine it is. They have the numbers [1] to [5] in every file. At each of them a comment compares the three scenarios, and an arrow marks the one that you are reading:
+
+```verilog
+// [1] WHERE AN INTERIM RESULT WAITS
+//     flow graph    on a wire        stage 2 takes C[a] in the same clock
+//     pipeline      in a belt        place[i] <= place[i-1]: every word moves in every clock
+//  => memory-based  at an address    word[wa] <= d: the word rests until it is recalled
+```
+
+<img src="figures/26-verilog-three-machines.svg" width="960" height="793" alt="Small drawings of the radix-8 flow graph, pipeline and memory-based processor with the numbers 1 to 5, and below them the Verilog lines of each machine for the five crucial parts.">
+
+**Figure 26.** The same five places in three machines, in the hardware and in the code.
+
+- **[1] Where an interim result waits.** This is the heart of the difference. On a wire it does not wait at all. In a pipeline the assignment `place[i] <= place[i-1]` moves every word in every clock. In a memory `word[wa] <= d` stores a word once, and `word[ra]` recalls it when the address comes back.
+- **[2] How the eight words meet.** The port list of the same butterfly shows it. The flow graph connects lines, the pipeline connects the ends of its delays and the input, and the memory-based processor computes an address for every bank.
+- **[3] How many butterflies there are.** The flow graph builds them in a loop. The pipeline has one per stage and the signal `work`. The memory-based processor has only one, and it works in every clock.
+- **[4] Where the twiddle factor comes from.** The product $`k_0n_0`$ is a constant in the flow graph. In the pipeline it is made from the clock, in the memory-based processor from the number of the butterfly.
+- **[5] What one more register changes.** The parameter `PIPE` puts registers behind the multipliers, for a faster clock. In the flow graph nothing else changes. In the pipeline the counter of stage 2 runs behind. In the memory-based processor stage 2 has to wait for the last result, as described in section 3.5.
+
+<details>
+<summary>The five parts as text</summary>
+
+```verilog
+// [1] Where an interim result waits
+// flow graph: on a wire                                                    radix8/fft64_r8_flow_graph.v
+wire [CW-1:0] C [0:63];
+
+// pipeline: in a belt: every word moves                                    parts/delay.v
+place[0] <= in;
+for (i = 1; i < D; i = i + 1)
+    place[i] <= place[i-1];
+
+// memory-based: at an address: the word rests                              parts/bank.v
+assign q = word[ra];
+always @(posedge clk)
+    if (we) word[wa] <= d;
+```
+
+```verilog
+// [2] How the eight words of a butterfly meet
+// flow graph: by the wiring: 8 lines apart                                 radix8/fft64_r8_flow_graph.v
+butterfly8 #(.WL(WL)) stage_1 (
+    .x0(x[b]),    .x1(x[8+b]),
+    .x2(x[16+b]), .x3(x[24+b]), ...
+
+// pipeline: by waiting: seven old words and a new one                      radix8/r8_stage.v
+butterfly8 #(.WL(WL)) bf (
+    .x0(old[1]), .x1(old[2]), ...
+    .x6(old[7]), .x7(in),
+
+// memory-based: by addresses: one word from each bank                      radix8/fft64_r8_memory.v
+wire [2:0] leg = j[2:0] - b;
+wire [2:0] row = !run ? n[5:3] :
+                 stage ? b : leg;
+```
+
+```verilog
+// [3] How many butterflies there are
+// flow graph: 16, all in the same clock                                    radix8/fft64_r8_flow_graph.v
+for (b = 0; b < 8; b = b + 1) ...
+    butterfly8 #(.WL(WL)) stage_1 ( ...
+    butterfly8 #(.WL(WL)) stage_2 ( ...
+
+// pipeline: 2, each works in one of eight clocks                           radix8/r8_stage.v
+wire work = (digit == 3'd7);
+assign out = work ? y[0] : old[1];
+
+// memory-based: 1, it works in every clock                                 radix8/fft64_r8_memory.v
+butterfly8 #(.WL(WL)) the_only_one (
+    .x0(x[0]), .x1(x[1]), .x2(x[2]), ...
+```
+
+```verilog
+// [4] Where the twiddle factor comes from
+// flow graph: 48 multipliers, constant exponents                           radix8/fft64_r8_flow_graph.v
+localparam integer K0 = a / 8;
+localparam integer N0 = a % 8;
+localparam integer E  = K0 * N0;
+
+// pipeline: 1 multiplier, the clock gives the exponent                     radix8/fft64_r8_pipeline.v
+wire [5:0] a  = t - 6'd56;
+wire [2:0] k0 = a[5:3];
+wire [2:0] n0 = a[2:0];
+wire [5:0] e  = k0 * n0;
+
+// memory-based: 7 multipliers, the butterfly number gives it               radix8/fft64_r8_memory.v
+wire [2:0] k0 = m[2:0];
+wire [5:0] e  = stage ? 6'd0 : b * k0;
+```
+
+```verilog
+// [5] What one more register changes
+// flow graph: nothing else                                                 radix8/fft64_r8_flow_graph.v
+delay #(.W(CW), .D(PIPE)) pipe ( ...
+    .in(B[a]), .out(C[a]));
+
+// pipeline: the clock of stage 2 runs behind                               radix8/fft64_r8_pipeline.v
+wire [5:0] t2 = t - LATE;
+... .digit(t2[2:0]), .in(C), ...
+
+// memory-based: stage 2 starts later                                       radix8/fft64_r8_memory.v
+localparam [3:0] LAST = 4'd7 + PIPE[3:0];
+... else if (c != LAST) begin
+    c <= c + 4'd1;
+```
+</details>
+
+### 6.2 From radix 8 to radix 2³
+
+Each radix-2³ file is its radix-8 partner with a few lines changed.
+
+<img src="figures/27-verilog-radix-2-3.svg" width="960" height="630" alt="Small drawings of the radix-2 cubed flow graph, pipeline and memory-based processor, and below them the Verilog lines that go and the lines that come when the radix-8 butterfly is opened.">
+
+**Figure 27.** The lines that go (−) and the lines that come (+) when the butterfly is opened.
+
+- **[3] The butterfly.** One block `butterfly8` becomes three levels. In the pipeline the test "the digit is 7" becomes three tests of one bit each: `digit[2]`, `digit[1]` and `digit[0]`.
+- **[1] The delays.** Seven delays of `D` words become three delays of `4*D`, `2*D` and `D` words. The flow graph and the memory keep their storage as it is.
+- **[4] The twiddle factors** are the same. Only their order changes, because the open butterfly gives its results in the order of the reversed bits.
+
+The smallest processor, [`fft64_r23_memory_1`](rtl/radix2_3/fft64_r23_memory_1.v), puts both ideas into one file. Its memory holds the interim results between the stages, and its butterfly is the module [`r23_stage`](rtl/radix2_3/r23_stage.v) that is also stage 2 of the pipeline.
+
+### 6.3 Word 19 in the simulation
+
+These are the signals to look at in a waveform viewer. `make wave` writes them to `build/fft64.vcd`; the three machines have the names `r8_flow`, `r8_pipeline` and `r8_memory` in the testbench. The clock is counted from the first sample, with `PIPE = 0`: clock $`t`$ ends with the rising edge at $`45+10\,t`$ ns.
+
+| | Flow graph | Pipeline (R8SDF) | Memory-based (radix 8) |
+|---|---|---|---|
+| $`x[19]`$ comes in | clock 0, `x[19]` | clock 19, `x` | clock 19, `first`; stored in `memory[5].ram.word[2]` |
+| stage 1 makes $`A[2,3]`$ | clock 0, `A[19]` | clock 59, `stage_1.y[2]` | clock 67, `A[2]` |
+| it waits | on the wire `C[19]` | clocks 60 to 75 in `stage_1.gate[2].hold` and `stage_1.gate[1].hold`, clocks 76 to 79 in `stage_2.gate[7].hold` to `stage_2.gate[4].hold` | clocks 68 to 74 in `memory[5].ram.word[2]` |
+| stage 2 takes it | clock 0 | clock 79, `stage_2.old[4]` | clock 74, `x[3]` |
+| $`X[26]`$ leaves | clock 0, `out`, line 19 | clock 82, `out` | clock 99, `out` |
+
+The memory-based processor loads 64 samples before it starts, so its clock 3 of Film 6 is clock 67 here.
+
+### 6.4 What the synthesizer makes of them
+
+The tool is Yosys 0.33 for a Xilinx 7-series FPGA, with 16-bit samples, 23-bit words and `PIPE = 0`. Another synthesizer gives other numbers, so compare the machines with each other. Yosys does not place and route the design, so there is no clock frequency here. A complex multiplier takes four DSP blocks. The clocks are those of the transform alone; the memory-based machines need 64 more to load the next samples, unless they get a second memory (section 3.5).
+
+<!-- synthesis -->
+| Machine | DSP blocks | Lookup tables | of these as storage | Flip-flops | Carry chains (CARRY4) | Clocks per transform |
+|---|---:|---:|---:|---:|---:|---:|
+| Radix 8, flow graph | 192 | 18768 | 0 | 0 | 6816 | 1 |
+| Radix 2³, flow graph | 192 | 18768 | 0 | 0 | 6816 | 1 |
+| Radix 8, pipeline R8SDF | 4 | 3157 | 322 | 335 | 789 | 64 |
+| Radix 2³, pipeline R2³SDF | 4 | 2049 | 184 | 151 | 297 | 64 |
+| Radix 8, pipeline R8MDC | 28 | 4171 | 460 | 286 | 921 | 8 |
+| Radix 8, memory-based, 8 words per clock | 28 | 4178 | 192 | 13 | 548 | 16 |
+| Radix 2³, memory-based, 8 words per clock | 28 | 4213 | 192 | 13 | 548 | 16 |
+| Radix 2³, memory-based, 1 word per clock | 4 | 1221 | 110 | 154 | 166 | 135 |
+<!-- end of synthesis -->
+
+- **The two flow graphs are the same hardware**, down to the last lookup table. Opening the butterfly saves nothing as long as nothing is folded.
+- **In the pipeline it pays off.** Radix 2³ needs a third fewer lookup tables and less than half of the carry chains of radix 8, because its adders work in half of the clocks and not in one of eight.
+- **With eight words per clock** the memory-based processors are equal again. With one word per clock the open butterfly gives the smallest machine of all.
+- **The price of the memory** is hidden in the lookup tables. Almost half of them are the read rotator and the write rotator, which choose one of eight words for each of eight lanes.
+
+### 6.5 How it is tested
+
+The testbench [`tb/tb_fft64.v`](tb/tb_fft64.v) sends the same eight transforms through all eight machines: noise, two tones, and the largest inputs that 16 bits can hold. It compares every result bit by bit with a reference written in Python integers. A second testbench writes out every register and every memory word at every clock, and the test compares them with the models of this page. The results differ from numpy's FFT by a noise that lies 79 to 82 dB below the signal. The word length inside is the word length of the samples plus 7 bits. The FFT needs 6 bits for its growth, and a word that is turned by 45° can need one more.
+
+```bash
+sudo apt install iverilog       # Icarus Verilog
+make sim                        # all machines, bit by bit
+make sim PIPE=3 SHELF=1 GAPS=1  # with registers, with shelves as delays, with pauses in the input
+```
+
+---
+
+<a id="part-7"></a>
+
+## 7. Run it yourself
 
 ```bash
 pip install numpy pytest
-python -m pytest tests          # every machine against numpy's FFT, and the rules and tables of this page
+python -m pytest tests          # all machines against numpy's FFT, all tables of this page
 python -m models.costs          # the table of section 5.3 for N = 64, 512 and 4096
 python -m models.traces         # writes the clock-by-clock tables in traces/
 
 pip install fonttools brotli uharfbuzz
 python -m drawing.build         # draws all figures and films again
+
+make sim                        # the Verilog machines, needs Icarus Verilog
+make lint synth                 # strict check and resources, need Verilator and Yosys
 ```
 
 | Folder | Content |
 |---|---|
-| [`models/`](models) | the flow graphs, the pipelines (R8SDF, R8MDC, R2³SDF, R2³MDC) and the memory-based processors, simulated clock by clock |
+| [`models/`](models) | the flow graphs, the pipelines (R8SDF, R8MDC, R2³SDF, R2³MDC) and the memory-based processors, simulated clock by clock; [`fixed_point.py`](models/fixed_point.py) is the bit-exact reference for the Verilog |
+| [`rtl/`](rtl) | the machines in Verilog: [`radix8/`](rtl/radix8), [`radix2_3/`](rtl/radix2_3) and the [`parts/`](rtl/parts) that they share |
+| [`tb/`](tb) | the testbenches, the test vectors and the synthesis script with its results |
 | [`traces/`](traces) | complete tables for $`N=64`$: every word, address, bank, slot and twiddle exponent at every clock, for eight machines |
-| [`figures/`](figures) | the 25 figures and the 11 films; every one is an SVG file that also works on slides and web pages |
+| [`figures/`](figures) | the 27 figures and the 11 films; every one is an SVG file that also works on slides and web pages |
 | [`clock-by-clock.html`](clock-by-clock.html) | all films on one page, with buttons to stop and to go one clock forward or back |
 | [`drawing/`](drawing) | the scripts that draw the figures and films from the models; the typeface is IBM Plex (SIL Open Font License) |
-| [`tests/`](tests) | flow graphs for $`N=8`$ to 4096, pipelines for 64 to 4096, and memory-based processors for all powers of two from 8 to 4096 with 1, 2, 4 and 8 words per clock; the place of every word in the films and the waiting time of every interim result |
+| [`tests/`](tests) | flow graphs for $`N=8`$ to 4096, pipelines for 64 to 4096, and memory-based processors for all powers of two from 8 to 4096 with 1, 2, 4 and 8 words per clock; the place of every word in the films and the waiting time of every interim result; the Verilog machines, if Icarus Verilog is installed |
 
 ## References
 
@@ -662,7 +852,7 @@ python -m drawing.build         # draws all figures and films again
 
 ## Author and citation
 
-This repository is the work of Abdolvahab Khalili Sadaghiani ([ORCID 0000-0003-4870-2768](https://orcid.org/0000-0003-4870-2768)), its only author. If you use its figures, films or models, please cite it:
+This repository is the work of Abdolvahab Khalili Sadaghiani ([ORCID 0000-0003-4870-2768](https://orcid.org/0000-0003-4870-2768)), its only author. If you use its figures, films, models or Verilog code, please cite it:
 
 ```bibtex
 @misc{KhaliliSadaghiani2026MemoryBasedFFT,
@@ -675,4 +865,4 @@ This repository is the work of Abdolvahab Khalili Sadaghiani ([ORCID 0000-0003-4
 
 ## License
 
-The figures, films, models and texts are free to use under the [MIT License](LICENSE). The typeface files in [`drawing/fonts/`](drawing/fonts) are IBM Plex and stay under their own license, the [SIL Open Font License 1.1](drawing/fonts/OFL.txt).
+The Verilog code, figures, films, models and texts are free to use under the [MIT License](LICENSE). The typeface files in [`drawing/fonts/`](drawing/fonts) are IBM Plex and stay under their own license, the [SIL Open Font License 1.1](drawing/fonts/OFL.txt).

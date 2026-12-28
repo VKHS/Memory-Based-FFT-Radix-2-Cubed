@@ -36,6 +36,8 @@ GRAPHICS = {                             # file name: module, and the function i
     "23-between-recall-and-store": "fig_between",
     "24-timetables": "fig_timetables",
     "25-comparison": "fig_compare",
+    "26-verilog-three-machines": "fig_code",
+    "27-verilog-radix-2-3": "fig_code23",
     "film-01-fft": "film_fft",
     "film-02-r8sdf": "film_sdf:draw_r8",
     "film-03-r8mdc": "film_mdc",

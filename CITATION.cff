@@ -1,5 +1,5 @@
 cff-version: 1.2.0
-message: "If you use the figures, films or models of this repository, please cite it as below."
+message: "If you use the figures, films, models or Verilog code of this repository, please cite it as below."
 title: "Memory-based FFT in radix 2^3: from the flow graph to the processor, clock by clock"
 type: software
 authors:
@@ -19,6 +19,8 @@ keywords:
   - R8MDC
   - R2^3SDF
   - conflict-free addressing
+  - Verilog
+  - FPGA
 references:
   - type: article
     title: "High-performance power spectral/bispectral estimator for biomedical signal processing applications using novel memory-based FFT processor"

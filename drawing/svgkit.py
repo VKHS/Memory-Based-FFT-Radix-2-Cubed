@@ -2,7 +2,8 @@
 
 Text is converted to outlines, so a figure looks the same in every browser. Labels
 are set in IBM Plex Sans; anything between dollar signs is set as mathematics in
-IBM Plex Math and understands _ ^ { } and the commands listed in SYMBOLS.
+IBM Plex Math and understands _ ^ { } and the commands listed in SYMBOLS. Program
+code is set in IBM Plex Mono by Canvas.code(), without any special characters.
 """
 import io
 import math
@@ -77,6 +78,7 @@ def face(name):
         400: "ibm-plex-sans-latin-400-normal.woff2", 500: "ibm-plex-sans-latin-500-normal.woff2",
         600: "ibm-plex-sans-latin-600-normal.woff2", 700: "ibm-plex-sans-latin-700-normal.woff2",
         "math": "IBMPlexMath-Regular.woff2",
+        "mono": "ibm-plex-mono-latin-400-normal.woff2", "mono bold": "ibm-plex-mono-latin-600-normal.woff2",
     }
     if name not in _FACES:
         _FACES[name] = Face(files[name])
@@ -382,6 +384,19 @@ class Canvas:
     def ctext(self, x, y, s, size=13, color="#000", weight=400, **kw):
         """Text centred on (x, y), also vertically (on the height of the digits)."""
         return self.text(x, y + size * 0.35, s, size, color, "middle", weight, **kw)
+
+    def code(self, x, y, s, size=10.5, color="#000", bold=False):
+        """Program code with its baseline at y; every character is 0.6 em wide. Returns the width."""
+        if not s.strip():
+            return len(s) * 0.6 * size
+        name = "mono bold" if bold else "mono"
+        f = face(name)
+        k = size / f.upem
+        glyphs, w = f.shape(s, {"liga": False, "calt": False})
+        uses = "".join(f'<use href="#{ident}" x="{num(gx)}"/>' for gid, gx, _ in glyphs if (ident := self._glyph(name, gid)))
+        if uses:
+            self.add(f'<g fill="{color}" transform="translate({num(x)} {num(y)}) scale({k:.5f} {-k:.5f})">{uses}</g>')
+        return w * k
 
     # -- output
     def svg(self):
