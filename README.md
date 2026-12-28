@@ -96,7 +96,7 @@ So the transform has three steps: eight 8-point DFTs, 64 twiddle factors, and ei
 - **The leg distance.** The legs of a butterfly are 8 lines apart in stage 1 and 1 line apart in stage 2. These distances become the delays of the pipeline.
 - **The output order.** Line $`8a_1+a_0`$ holds $`X[a_1+8a_0]`$: the two octal digits of the line number are exchanged.
 
-For any $`N=8^{\nu}`$ there are $`\nu`$ stages with $`N/8`$ butterflies each. In stage $`s`$ the legs are $`N/8^{s}`$ lines apart, and between the stages stand $`\nu-1`$ columns of twiddle factors. For $`N=64`$ this is 384 complex additions, 48 twiddle multiplications, and 32 rotations by $`W_8`$ or $`W_8^3`$ inside the butterflies.
+For any $`N=8^{\nu}`$ there are $`\nu\,`$ stages with $`N/8`$ butterflies each. In stage $`s`$ the legs are $`N/8^{s}`$ lines apart, and between the stages stand $`\nu-1`$ columns of twiddle factors. For $`N=64`$ this is 384 complex additions, 48 twiddle multiplications, and 32 rotations by $`W_8`$ or $`W_8^3`$ inside the butterflies.
 
 ---
 
@@ -181,14 +181,14 @@ Both butterflies now work in every clock and a transform enters every 8 clocks. 
 
 ### 3.1 Fold again: one butterfly for all stages
 
-A pipeline has one butterfly per stage, so its hardware grows with $`\log N`$. But the stages also do the same work. So fold once more: one butterfly runs all butterflies of stage 1, then all butterflies of stage 2, and so on. Each run through the data is called a *pass*.
+A pipeline has one butterfly per stage, so its hardware grows with $`\log N\,`$. But the stages also do the same work. So fold once more: one butterfly runs all butterflies of stage 1, then all butterflies of stage 2, and so on. Each run through the data is called a *pass*.
 
-The delays cannot follow this fold. A delay makes every word wait for the same number of clocks, 8 in stage 1 and 1 in stage 2, and one delay cannot do both. A memory has no fixed waiting time: a word stays at its address until it is read. So the registers become a RAM of $`N`$ words, and the wiring of the delays becomes a sequence of addresses.
+The delays cannot follow this fold. A delay makes every word wait for the same number of clocks, 8 in stage 1 and 1 in stage 2, and one delay cannot do both. A memory has no fixed waiting time: a word stays at its address until it is read. So the registers become a RAM of $`N\,`$ words, and the wiring of the delays becomes a sequence of addresses.
 
 | In the pipeline | In the memory-based processor |
 |---|---|
-| $`\nu`$ butterflies, one per stage | 1 butterfly, $`\nu`$ passes |
-| delays of $`N/8^{s}`$ words | a RAM of $`N`$ words, split into 8 banks |
+| $`\nu\,`$ butterflies, one per stage | 1 butterfly, $`\nu\,`$ passes |
+| delays of $`N/8^{s}`$ words | a RAM of $`N\,`$ words, split into 8 banks |
 | results feed back into the delays | results return to the addresses they came from |
 | commutator with delays and a switch | read rotator and write rotator |
 | place of a word in the stream | address of the word |
@@ -239,7 +239,7 @@ For two banks and radix 2 this is the parity rule of Pease [8], for which Cohen 
 
 A transform takes $`\nu N/8`$ clocks: 16 for $`N=64`$, 192 for $`N=512`$, 2048 for $`N=4096`$. Pipeline registers in the datapath add a short wait between the passes for $`N=64`$, because the first butterfly of stage 2 needs a result of every butterfly of stage 1.
 
-**Continuous streams.** While one memory is being transformed, the next samples need a place. Two memories of $`N`$ words that change their roles after every transform are enough [11]. If one sample arrives per clock, a new transform is due every $`N`$ clocks, and the single butterfly needs $`\nu N/8`$ of them. For $`N=4096`$ it is busy half of the time.
+**Continuous streams.** While one memory is being transformed, the next samples need a place. Two memories of $`N\,`$ words that change their roles after every transform are enough [11]. If one sample arrives per clock, a new transform is due every $`N\,`$ clocks, and the single butterfly needs $`\nu N/8`$ of them. For $`N=4096`$ it is busy half of the time.
 
 Two published estimators are built around such a processor: a 512-point radix-8 FFT with eight banks computes the power spectrum and the bispectrum of biomedical signals in [12], and a radix-2² FFT is the core of the Welch estimator in [13].
 
@@ -258,7 +258,7 @@ Radix 8 treats the butterfly as one closed block of 24 adders. Figure 3 showed w
   <img src="figures/light/12-one-tone.svg" width="100%" alt="A tone at k = 11 in the memory. Radix 8: 64, 8 and 1 words. Radix 2 cubed: 64, 32, 16, 8, 4, 2 and 1 words, one bit of k per level.">
 </picture>
 
-**Figure 12.** The tone of Figure 2 in both algorithms. A radix-8 stage finds three bits of $`k`$ at once. A radix-2³ level finds one bit and halves the number of words that the tone occupies. After three levels both have reached the same point, in a different row, because radix 2³ writes the bits of $`k`$ in reversed order.
+**Figure 12.** The tone of Figure 2 in both algorithms. A radix-8 stage finds three bits of $`k\,`$ at once. A radix-2³ level finds one bit and halves the number of words that the tone occupies. After three levels both have reached the same point, in a different row, because radix 2³ writes the bits of $`k\,`$ in reversed order.
 
 ### 4.2 Moving the rotations
 
@@ -305,9 +305,9 @@ This is the radix-2³ algorithm of He and Torkelson [5], the next member of the 
 
 - **The leg distances** are 32, 16, 8, 4, 2 and 1.
 - **The full twiddle factors** are those of radix 8, but their rows come in the order $`k_0=0,4,2,6,1,5,3,7`$. Reversing the three bits of the row number gives $`k_0`$.
-- **The output order** is bit reversal: line $`a`$ holds $`X`$ at the index with the six bits of $`a`$ in reversed order.
+- **The output order** is bit reversal: line $`a`$ holds $`X\,`$ at the index with the six bits of $`a`$ in reversed order.
 
-For any $`N`$ the pattern repeats every three levels: $`-j`$, powers of $`W_8`$, full twiddle factors.
+For any $`N\,`$ the pattern repeats every three levels: $`-j`$, powers of $`W_8`$, full twiddle factors.
 
 ### 4.4 The pipeline: R2³SDF
 
@@ -358,7 +358,7 @@ The last step is to put the open butterfly into the memory-based processor.
 **Figure 17.** The memory-based radix-2³ processor.
 
 - **(a)** The processor for $`N=64`$ at the same clock as in Figure 9. Memory, bank map, rotators, the seven multipliers and the 16 clocks are unchanged. Only the order inside a group is new: slot $`m`$ now returns the result whose $`k_0`$ is $`m`$ with its three bits reversed, and the exponents follow this order.
-- **(b)** With eight words per clock the open butterfly is not cheaper than the closed one. What it gives is freedom. **The first freedom is the length.** If $`\log_2 N`$ is not a multiple of three, one or two address bits are left for the last pass, and the butterfly stops after level I or level II. So the same machine transforms every power of two. The bank map needs one small extension: a last digit of one bit is multiplied by 4, and a last digit of two bits by 2, before the digits are added.
+- **(b)** With eight words per clock the open butterfly is not cheaper than the closed one. What it gives is freedom. **The first freedom is the length.** If $`\log_2 N\,`$ is not a multiple of three, one or two address bits are left for the last pass, and the butterfly stops after level I or level II. So the same machine transforms every power of two. The bank map needs one small extension: a last digit of one bit is multiplied by 4, and a last digit of two bits by 2, before the digits are added.
 
 <details>
 <summary><b>Watch the processor run its 16 clocks</b> (animation)</summary>
@@ -378,7 +378,7 @@ The last step is to put the open butterfly into the memory-based processor.
 
 **Figure 18.** The same processor with $`P=8,4,2`$ and 1 words per clock. Half the words need half the banks and, down to $`P=2`$, half the adders, and the adders stay busy in every clock. The version with $`P=1`$ is a small R2³SDF pipeline with delays of 4, 2 and 1 words that is used again in every pass. The last row gives a conflict-free bank map for each version; for $`P=2`$ it is the parity of the address bits.
 
-This makes it possible to fit the processor to the task. A transform takes $`\lceil\log_8N\rceil\,N/P`$ clocks. To follow a stream of one sample per clock it must finish within $`N`$ clocks, so
+This makes it possible to fit the processor to the task. A transform takes $`\lceil\log_8N\rceil\,N/P\,`$ clocks. To follow a stream of one sample per clock it must finish within $`N\,`$ clocks, so
 
 ```math
 P\ \ge\ \lceil\log_8 N\rceil .
@@ -397,7 +397,7 @@ For $`N=4096`$ four words per clock are enough: 12 adders and 4 full multipliers
 | Step | Stays the same | Changes |
 |---|---|---|
 | flow graph → pipeline | the stages, the butterfly, the twiddle factors | the $`N/8`$ butterflies of a stage become one; lines become clocks; leg distances become delays |
-| pipeline → memory-based | the butterfly, the twiddle factors, a storage of about $`N`$ words | $`\nu`$ butterflies become one; delays become addresses; the stream becomes passes; new parts are the bank map and the rotators |
+| pipeline → memory-based | the butterfly, the twiddle factors, a storage of about $`N\,`$ words | $`\nu\,`$ butterflies become one; delays become addresses; the stream becomes passes; new parts are the bank map and the rotators |
 | radix 8 → radix 2³ | every addition, every rotation, the storage | one unit of 24 adders becomes three levels; the levels can be folded, used in part, and spread over time |
 
 ### 5.2 Radix 8 against radix 2³
@@ -405,11 +405,11 @@ For $`N=4096`$ four words per clock are enough: 12 adders and 4 full multipliers
 | | Radix 8 | Radix 2³ |
 |---|---|---|
 | Unit that is folded | a butterfly with 24 complex adders | a level with 2 complex adders |
-| Bits of $`k`$ found at a time | 3 | 1 |
+| Bits of $`k\,`$ found at a time | 3 | 1 |
 | Rotations | $`W_N`$ after every stage, $`-j`$ and $`W_8`$ hidden in the butterfly | $`-j`$ after level I, powers of $`W_8`$ after level II, $`W_N`$ after level III |
 | Work for $`N=64`$ | 384 additions, 48 twiddles, 32 $`W_8`$ rotations | the same |
 | Control of the pipeline | octal digit is 7 | bit is 1 |
-| Pipeline with 1 word per clock | $`24\nu`$ adders, 12.5 % at work | $`6\nu`$ adders, 50 % at work |
+| Pipeline with 1 word per clock | $`24\nu\,`$ adders, 12.5 % at work | $`6\nu\,`$ adders, 50 % at work |
 | Shortest feedback loop | three additions and one $`W_8`$ rotation | one addition |
 | Pipeline with adders always busy | 8 words per clock | 2, 4 or 8 words per clock |
 | Memory-based, words per clock | 8 | 8, 4, 2 or 1 |
@@ -420,7 +420,7 @@ In one sentence: radix 2³ does not save operations against radix 8, it saves ha
 
 ### 5.3 All numbers
 
-The numbers are for $`N=64`$; the rule for $`N=8^{\nu}`$ stands in brackets where it depends on $`N`$. $`P`$ is the number of words per clock. *Adders* are complex adders, *at work* is the part of the clocks in which they compute, *words* are registers and memory together, and *clocks* are counted per transform in a continuous run.
+The numbers are for $`N=64`$; the rule for $`N=8^{\nu}`$ stands in brackets where it depends on $`N\,`$. $`P\,`$ is the number of words per clock. *Adders* are complex adders, *at work* is the part of the clocks in which they compute, *words* are registers and memory together, and *clocks* are counted per transform in a continuous run.
 
 <!-- numbers -->
 | Design | P | Adders | At work | $`W_8`$ rotators | Full multipliers | Words | Clocks |
@@ -437,7 +437,7 @@ The numbers are for $`N=64`$; the rule for $`N=8^{\nu}`$ stands in brackets wher
 | memory, radix 2³ | 1 | 6 | 50 % | 1 | 1 | 71 $`(N+7)`$ | 128 $`(\nu N)`$ |
 <!-- end -->
 
-R2³MDC is the radix-2³ version of the commutator pipeline of section 2.3 [6]; with 8 words per clock it has the same adders, full multipliers and registers as R8MDC. A continuous stream needs a second memory of $`N`$ words in the memory-based designs. A single transform takes 1, 3 or 7 clocks more than the table says for $`P=4`$, 2 or 1 (Figure 18), because the last words are still in the registers of the folded butterfly.
+R2³MDC is the radix-2³ version of the commutator pipeline of section 2.3 [6]; with 8 words per clock it has the same adders, full multipliers and registers as R8MDC. A continuous stream needs a second memory of $`N\,`$ words in the memory-based designs. A single transform takes 1, 3 or 7 clocks more than the table says for $`P=4`$, 2 or 1 (Figure 18), because the last words are still in the registers of the folded butterfly.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="figures/dark/19-comparison.svg">
