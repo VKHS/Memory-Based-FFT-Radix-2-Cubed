@@ -1,12 +1,12 @@
 cff-version: 1.2.0
 message: "If you use the figures, films, models or Verilog code of this repository, please cite it as below."
-title: "Memory-based FFT in radix 2^3: from the flow graph to the processor, clock by clock"
+title: "Memory-based FFT in radix 2³: from the flow graph to the processor, clock by clock"
 type: software
 authors:
   - family-names: "Khalili Sadaghiani"
     given-names: "Abdolvahab"
     orcid: "https://orcid.org/0000-0003-4870-2768"
-repository-code: "https://github.com/VKHS/Memory-Based-FFT-bssed-on-2-to-the-power-of-3-radix"
+repository-code: "https://github.com/VKHS/Memory-Based-FFT-Radix-2-Cubed"
 license: MIT
 date-released: "2026-12-28"
 keywords:

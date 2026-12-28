@@ -869,7 +869,7 @@ This repository is the work of Abdolvahab Khalili Sadaghiani ([ORCID 0000-0003-4
   author = {Khalili Sadaghiani, Abdolvahab},
   title  = {Memory-based {FFT} in radix 2\textsuperscript{3}: from the flow graph to the processor, clock by clock},
   year   = {2026},
-  url    = {https://github.com/VKHS/Memory-Based-FFT-bssed-on-2-to-the-power-of-3-radix}
+  url    = {https://github.com/VKHS/Memory-Based-FFT-Radix-2-Cubed}
 }
 ```
 
