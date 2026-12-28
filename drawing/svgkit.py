@@ -260,17 +260,6 @@ def text_width(s, size, weight=400):
     return layout(s, size, weight)[1]
 
 
-# ---------------------------------------------------------------- animation
-
-def steps(attribute, values, seconds):
-    """Child element that switches an attribute through the given values, one per clock, for ever."""
-    values = [str(v) for v in values]
-    if len(set(values)) == 1:
-        return ""
-    return (f'<animate attributeName="{attribute}" calcMode="discrete" dur="{seconds:g}s" repeatCount="indefinite" '
-            f'values="{";".join(values)}"/>')
-
-
 # ---------------------------------------------------------------- the canvas
 
 def num(v):
@@ -302,15 +291,13 @@ class Canvas:
             s += f' opacity="{num(opacity)}"'
         return s
 
-    def rect(self, x, y, w, h, fill=None, stroke=None, sw=1, r=0, dash=None, opacity=None, extra="", inner=""):
+    def rect(self, x, y, w, h, fill=None, stroke=None, sw=1, r=0, dash=None, opacity=None, extra=""):
         rr = f' rx="{num(r)}"' if r else ""
-        head = (f'<rect x="{num(x)}" y="{num(y)}" width="{num(w)}" height="{num(h)}"{rr}'
-                f'{self._paint(fill, stroke, sw, dash, opacity)}{extra}')
-        self.add(f"{head}>{inner}</rect>" if inner else f"{head}/>")
+        self.add(f'<rect x="{num(x)}" y="{num(y)}" width="{num(w)}" height="{num(h)}"{rr}'
+                 f'{self._paint(fill, stroke, sw, dash, opacity)}{extra}/>')
 
-    def circle(self, x, y, r, fill=None, stroke=None, sw=1, opacity=None, extra="", inner=""):
-        head = f'<circle cx="{num(x)}" cy="{num(y)}" r="{num(r)}"{self._paint(fill, stroke, sw, None, opacity)}{extra}'
-        self.add(f"{head}>{inner}</circle>" if inner else f"{head}/>")
+    def circle(self, x, y, r, fill=None, stroke=None, sw=1, opacity=None, extra=""):
+        self.add(f'<circle cx="{num(x)}" cy="{num(y)}" r="{num(r)}"{self._paint(fill, stroke, sw, None, opacity)}{extra}/>')
 
     def line(self, x1, y1, x2, y2, stroke, sw=1, dash=None, opacity=None, cap=None):
         self.add(f'<path d="M{num(x1)} {num(y1)}L{num(x2)} {num(y2)}"{self._paint(None, stroke, sw, dash, opacity, cap)}/>')
@@ -372,8 +359,8 @@ class Canvas:
                 self.seen[key] = ident
         return self.seen[key]
 
-    def text(self, x, y, s, size=13, color="#000", anchor="start", weight=400, features=None, rotate=None, opacity=None, extra="", inner=""):
-        """Draw s with its baseline at y. Returns the width. inner = child elements, such as an animation."""
+    def text(self, x, y, s, size=13, color="#000", anchor="start", weight=400, features=None, rotate=None, opacity=None, extra=""):
+        """Draw s with its baseline at y. Returns the width."""
         runs, w = layout(s, size, weight, features)
         x0 = {"start": x, "middle": x - w / 2, "end": x - w}[anchor]
         out = []
@@ -389,7 +376,7 @@ class Canvas:
                 out.append(f'<g transform="translate({num(x0 + r.dx)} {num(y + r.dy)}) scale({k:.5f} {-k:.5f})">{uses}</g>')
         rot = f' transform="rotate({num(rotate)} {num(x)} {num(y)})"' if rotate else ""
         op = f' opacity="{num(opacity)}"' if opacity is not None else ""
-        self.add(f'<g fill="{color}"{rot}{op}{extra}>{inner}{"".join(out)}</g>')
+        self.add(f'<g fill="{color}"{rot}{op}{extra}>{"".join(out)}</g>')
         return w
 
     def ctext(self, x, y, s, size=13, color="#000", weight=400, **kw):

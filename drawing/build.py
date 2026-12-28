@@ -1,15 +1,16 @@
-"""Draw every figure of the README, once for light and once for dark pages.
+"""Draw every graphic of the README and the page clock-by-clock.html.
 
-    python -m drawing.build            all figures
-    python -m drawing.build 06 anim    only the figures whose names start like this
+    python -m drawing.build            everything
+    python -m drawing.build 06 film    only the graphics whose names start like this
 """
 import importlib
 import os
 import sys
 
+from . import player
 from .theme import Theme
 
-FIGURES = {
+GRAPHICS = {                             # file name: module, and the function if it is not draw()
     "01-overview": "fig_overview",
     "02-index-map": "fig_index",
     "03-radix-8-butterfly": "fig_butterfly8",
@@ -28,24 +29,38 @@ FIGURES = {
     "16-adders-at-work": "fig_duty",
     "17-memory-radix-2-3": "fig_memory23",
     "18-words-per-clock": "fig_parallelism",
-    "19-comparison": "fig_compare",
-    "anim-pipelines": "anim_pipelines",
-    "anim-memory": "anim_memory",
+    "19-timetables": "fig_timetables",
+    "20-comparison": "fig_compare",
+    "film-1-fft": "film_fft",
+    "film-2-r8sdf": "film_sdf:draw_r8",
+    "film-3-r8mdc": "film_mdc",
+    "film-4-memory-radix-8": "film_memory:draw_r8",
+    "film-5-r2-3sdf": "film_sdf:draw_r2",
+    "film-6-memory-radix-2-3": "film_memory:draw_r2",
+    "film-7-one-word": "film_folded",
 }
-OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "figures")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OUT = os.path.join(ROOT, "figures")
+
+
+def draw(name):
+    module, _, function = GRAPHICS[name].partition(":")
+    return getattr(importlib.import_module(f"drawing.{module}"), function or "draw")(Theme())
 
 
 def main(wanted):
-    for name, module in FIGURES.items():
+    os.makedirs(OUT, exist_ok=True)
+    for name in GRAPHICS:
         if wanted and not any(name.startswith(w) for w in wanted):
             continue
-        draw = importlib.import_module(f"drawing.{module}").draw
-        for dark in (False, True):
-            theme = Theme(dark)
-            folder = os.path.join(OUT, theme.name)
-            os.makedirs(folder, exist_ok=True)
-            draw(theme).save(os.path.join(folder, name + ".svg"))
+        draw(name).save(os.path.join(OUT, name + ".svg"))
         print(name)
+    films = {}
+    for name, _, _ in player.FILMS:
+        with open(os.path.join(OUT, name + ".svg"), encoding="utf-8") as fh:
+            films[name] = fh.read()
+    with open(os.path.join(ROOT, "clock-by-clock.html"), "w", encoding="utf-8") as fh:
+        fh.write(player.page(films))
 
 
 if __name__ == "__main__":

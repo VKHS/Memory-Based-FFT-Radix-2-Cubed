@@ -78,6 +78,7 @@ class Element:
         self.first = [[Delay(d) if d else None for _ in range(lanes)] for d in self.levels]
         self.second = [[Delay(d) if d and P > 1 else None for _ in range(lanes)] for d in self.levels]
         self.fixed_lanes, self.busy, self.t = set(), [0, 0, 0], 0
+        self.pairs = []                                # (clock, level, slot, slot, (pass, group)) of every radix-2 butterfly
 
     @property
     def words(self):
@@ -106,6 +107,7 @@ class Element:
             return a, b
         assert b[1] - a[1] == 4 >> level
         self.busy[level] += 1
+        self.pairs.append((self.t - 1, level, a[1], b[1], a[3]))
         return (a[0] + b[0], *a[1:]), (a[0] - b[0], *b[1:])
 
     def step(self, words):
@@ -259,6 +261,6 @@ def run_memory_fft(x, P=8, element="radix2^3"):
         "words": 0 if closed else pe.words, "adders": 24 if closed else pe.adders,
         "multipliers": len(lanes_used), "w8_rotators": 2 if closed else len(pe.fixed_lanes),
         "busy": [N // 8 * len(radices) * 4] * 3 if closed else pe.busy, "nontrivial": nontrivial,
-        "images": [np.array(im) for im in images],
+        "images": [np.array(im) for im in images], "pairs": pe.pairs,
     }
     return X, trace, info

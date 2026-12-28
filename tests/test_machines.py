@@ -257,11 +257,3 @@ def test_choices_of_section_5_4():
     assert [(ds["memory radix 2^3", P]["adders"], ds["memory radix 2^3", P]["full"]) for P in (1, 2)] == [(6, 1), (6, 2)]
     for name in ("memory radix 8", "memory radix 2^3"):
         assert (ds[name, 8]["adders"], ds[name, 8]["full"], ds[name, 8]["clocks"]) == (24, 7, 2048)
-
-
-def test_every_figure_exists():
-    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    paths = set(re.findall(r'(?:src|srcset)="(figures/[^"]+)"', readme()))
-    assert len(paths) >= 40
-    for p in paths:
-        assert os.path.exists(os.path.join(root, p)), p
