@@ -216,6 +216,65 @@ def test_real_time_rule():
             assert (passes * (1 << n) // P <= 1 << n) == (P >= passes)
 
 
+# ---------------------------------------------------------------- sections 3.2 and 3.5: interim results
+
+def waits(n):
+    """Clocks between storing and recalling a word, for each pair of neighbouring passes, 8 words per clock."""
+    N, out = 1 << n, []
+    for q in range(len(pass_radices(n)) - 1):
+        stored = {slot_address(n, q, b, m): q * N // 8 + b for b in range(N // 8) for m in range(8)}
+        out.append([(q + 1) * N // 8 + b - stored[slot_address(n, q + 1, b, m)] for b in range(N // 8) for m in range(8)])
+    return out
+
+
+@pytest.mark.parametrize("N", POWERS_OF_8)
+def test_shortest_wait(N):
+    """The shortest wait is N/64 clocks, between the first two passes."""
+    w = [min(v) for v in waits(N.bit_length() - 1)]
+    assert w[0] == N // 64 == min(w)
+
+
+def test_shelves_do_the_work_of_the_delays():
+    """Stage 1 of R8SDF with seven memories of eight words and one common address gives the same words."""
+    x = noise(3 * 64)
+    shelves, written, out = np.zeros((7, 8), dtype=complex), 0, []        # shelf 0 is the one next to the input
+    for t, new in enumerate(x):
+        r = t % 8                                                         # the address of all seven shelves
+        old = [shelves[j][r] for j in range(7)]
+        if t % 64 >= 56:                                                  # the butterfly computes
+            y = butterfly8(old[::-1] + [new])
+            leaves, comes = y[0], [y[7 - j] for j in range(7)]
+        else:
+            leaves, comes = old[6], [new] + old[:6]
+        for j in range(7):
+            shelves[j][r] = comes[j]
+            written += 1
+        out.append(leaves)
+    assert written == 7 * len(x)
+    for transform in range(2):
+        block = x[64 * transform:64 * (transform + 1)].reshape(8, 8)
+        A = np.fft.fft(block, axis=0)                                     # A[k0, n0]
+        assert close(out[64 * transform + 56:64 * transform + 120], A.reshape(-1))
+
+
+def test_words_written_per_sample():
+    """The table in section 3.2."""
+    table = readme().split("<!-- writes -->")[1].split("<!-- end of writes -->")[0]
+    body = [[c.strip() for c in line.strip().strip("|").split("|")] for line in table.strip().splitlines()][2:]
+    found = {r[0]: [int(v) for v in r[2:]] for r in body}
+    count = {name: [] for name in found}
+    for N in POWERS_OF_8:
+        x, stages = np.ones(2 * N), len(pass_radices(N.bit_length() - 1))
+        registers = sum(len(box) for stage in run_r8sdf(x, N)[1][-1]["before"] for box in stage)
+        count["R8SDF with belts"].append(registers)
+        lanes = sum(len(lane) for unit in run_r8mdc(x, N)[1][-1]["state"] for side in unit for lane in side)
+        count["R8MDC with belts"].append(lanes // 8)
+        count["R8SDF with shelves"].append(7 * stages)
+        _, trace, _ = run_memory_fft(np.ones(N), 8, "radix8")
+        count["memory-based"].append((N + sum(len(r["write"]["addr"]) for r in trace)) // N)
+    assert count == found
+
+
 # ---------------------------------------------------------------- section 5: the table in the README
 
 def readme():

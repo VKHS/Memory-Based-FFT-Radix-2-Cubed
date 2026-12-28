@@ -2,13 +2,17 @@
 from html import escape
 
 FILMS = [                                # file, group, name
-    ("film-1-fft", "Radix 8", "The FFT itself"),
-    ("film-2-r8sdf", "Radix 8", "R8SDF pipeline"),
-    ("film-3-r8mdc", "Radix 8", "R8MDC pipeline"),
-    ("film-4-memory-radix-8", "Radix 8", "Memory-based"),
-    ("film-5-r2-3sdf", "Radix 2³", "R2³SDF pipeline"),
-    ("film-6-memory-radix-2-3", "Radix 2³", "Memory-based, 8 words"),
-    ("film-7-one-word", "Radix 2³", "Memory-based, 1 word"),
+    ("film-01-fft", "Radix 8", "The FFT itself"),
+    ("film-02-r8sdf", "Radix 8", "R8SDF pipeline"),
+    ("film-03-r8mdc", "Radix 8", "R8MDC pipeline"),
+    ("film-04-belt-and-shelf", "From pipeline to memory", "Belt and shelf"),
+    ("film-05-stored-and-recalled", "From pipeline to memory", "Stored and recalled"),
+    ("film-06-memory-radix-8", "From pipeline to memory", "Memory-based, radix 8"),
+    ("film-07-butterfly-opens", "From radix 8 to radix 2³", "The butterfly opens"),
+    ("film-08-r2-3sdf", "From radix 8 to radix 2³", "R2³SDF pipeline"),
+    ("film-09-same-clock", "From radix 8 to radix 2³", "Both on the same clock"),
+    ("film-10-memory-radix-2-3", "Radix 2³ in memory", "8 words per clock"),
+    ("film-11-one-word", "Radix 2³ in memory", "1 word per clock"),
 ]
 
 PAGE = """<!DOCTYPE html>
@@ -42,7 +46,7 @@ nav button[aria-pressed="true"] { background: var(--busy); border-color: var(--b
 <body>
 <main>
 <h1>FFT processors, clock by clock</h1>
-<p>Seven films of a 64-point FFT. Stop a film, then go one clock forward or back. The keys are space, left and right.</p>
+<p>Eleven films of a 64-point FFT. Stop a film, then go one clock forward or back. The keys are space, left and right.</p>
 <nav id="tabs">@TABS@</nav>
 <div id="film"></div>
 <div class="bar">

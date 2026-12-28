@@ -7,6 +7,7 @@ authors:
     given-names: "Abdolvahab"
     orcid: "https://orcid.org/0000-0003-4870-2768"
 repository-code: "https://github.com/VKHS/Memory-Based-FFT-bssed-on-2-to-the-power-of-3-radix"
+license: MIT
 date-released: "2026-12-28"
 keywords:
   - FFT

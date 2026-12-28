@@ -10,7 +10,8 @@ for package in ("brotli", "fontTools", "uharfbuzz"):          # needed for the l
     pytest.importorskip(package)
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from drawing import build, film_fft, film_folded, film_mdc, film_memory, film_sdf, player
+from drawing import (build, fig_between, fig_cube, fig_delays, fig_spread, fig_waiting, film_both, film_fft, film_folded, film_mdc,
+                     film_memory, film_open, film_recall, film_sdf, player)
 from drawing import fig_timetables as tt
 from models.flowgraph import bitrev
 from models.memory_based import run_memory_fft
@@ -29,14 +30,14 @@ def registers(row):
 
 @pytest.mark.parametrize("radix", [8, 2])
 def test_words_move_one_register_per_clock(radix):
-    """Films 2 and 5: at clock t register p holds the word of line t - p."""
+    """Films 2 and 8: at clock t register p holds the word of line t - p."""
     for t in range(N, 2 * N):
         assert [tag[2] for tag in registers(SDF[radix][t])] == [(t - p) % N for p in range(1, N)]
 
 
 @pytest.mark.parametrize("radix", [8, 2])
 def test_words_change_where_the_film_says(radix):
-    """Films 2 and 5: every butterfly transforms a word in the clock given by crossings()."""
+    """Films 2 and 8: every butterfly transforms a word in the clock given by crossings()."""
     stages, y0 = film_sdf.layout_r8() if radix == 8 else film_sdf.layout_r2()
     _, places, gates = film_sdf.path(stages, y0)
     assert len(places) == N + 1 and len(gates) == (16 if radix == 8 else 12)
@@ -75,7 +76,7 @@ def test_places_in_the_commutator():
 
 @pytest.mark.parametrize("element", ["radix8", "radix2^3"])
 def test_memory_films_start_and_end_at_the_same_address(element):
-    """Films 4 and 6: eight words leave eight banks and return to the same addresses in the same clock."""
+    """Films 6 and 10: eight words leave eight banks and return to the same addresses in the same clock."""
     _, trace, _ = run_memory_fft(np.ones(N), 8, element)
     assert len(trace) == 16
     for row in trace:
@@ -85,8 +86,109 @@ def test_memory_films_start_and_end_at_the_same_address(element):
     assert way[0][1:] == film_memory.cell(19) and [t for t, _, _ in way] == sorted(t for t, _, _ in way)
 
 
+# ---------------------------------------------------------------- interim results, section 3
+
+def test_waiting_times():
+    """Figure 10: the waiting time of every interim result in the three simulated machines."""
+    w = fig_waiting.waits()
+    sdf = {}
+    for t in range(N, 3 * N):
+        for tag in registers(SDF[8][t]):
+            if tag[0] == 1 and tag[1] == 1:                    # second transform, after stage 1
+                sdf[tag[2]] = sdf.get(tag[2], 0) + 1
+    mdc = {}
+    for row in run_r8mdc(STREAM, N)[1]:
+        for side in row["state"][0]:
+            for lane in side:
+                for tag in lane:
+                    if tag and tag[0] == 1:
+                        mdc[tag[2]] = mdc.get(tag[2], 0) + 1
+    memory = film_recall.life()
+    for k0 in range(8):
+        for n0 in range(8):
+            a = 8 * k0 + n0
+            assert w["R8SDF"][k0, n0] == sdf.get(a, 0) == 8 * k0 + 7 - n0
+            assert w["R8MDC"][k0, n0] == mdc.get(a, 0) == 7 + k0 - n0
+            assert w["memory"][k0, n0] == memory[a][1] - memory[a][0] == 8 + k0 - n0
+
+
+def test_stored_and_recalled():
+    """Film 5: eight results of eight rows are stored in one clock, eight words of one row are recalled in one clock."""
+    times = film_recall.life()
+    for t in range(8):
+        assert sorted(a // 8 for a, (s, _) in times.items() if s == t) == list(range(8))
+        assert [a for a, (_, r) in times.items() if r == 8 + t] == list(range(8 * t, 8 * t + 8))
+    assert times[film_recall.FOLLOW] == (3, 10)
+
+
+def test_belt_and_shelf():
+    """Film 4: a shift register and a memory with a moving address give out the same words."""
+    belt, shelf = [None] * 8, [None] * 8
+    for t, word in enumerate(range(100)):
+        out = belt[-1]
+        belt = [word] + belt[:-1]
+        assert shelf[t % 8] == out
+        shelf[t % 8] = word
+
+
+def test_seven_delays():
+    """Figure 11: the 56 registers of stage 1; every shelf holds the words n0 = 0 to 7 once."""
+    held = fig_delays.contents()
+    assert sorted(held) == list(range(1, 8)) and sum(len(v) for v in held.values()) == 56
+    for tags in held.values():
+        assert sorted(a % 8 for _, _, a in tags) == list(range(8))
+
+
+def test_three_passes():
+    """Figure 14: the clocks, partners and banks of address 157 for N = 512."""
+    seen, clocks = fig_cube.visits()
+    assert fig_cube.A == 157 and clocks == 192 and [t for t, *_ in seen] == [29, 85, 147]
+    for (_, addr, banks), step in zip(seen, (64, 8, 1)):
+        assert {b - a for a, b in zip(addr, addr[1:])} == {step} and sorted(banks) == list(range(8))
+        assert banks[addr.index(157)] == 2
+
+
+# ---------------------------------------------------------------- from radix 8 to radix 2^3, section 4
+
+def test_cards():
+    """Film 7: one, two, four and eight inputs in every word; the last cards are the 8-point DFT."""
+    M = film_open.contents()
+    assert [set((abs(m) > 1e-9).sum(axis=1)) for m in M] == [{1}, {2}, {4}, {8}]
+    F = np.fft.fft(np.eye(8), axis=0)
+    assert np.allclose(M[-1], [F[bitrev(m, 3)] for m in range(8)])
+
+
+def test_one_butterfly_in_both_pipelines():
+    """Film 9 and Figure 19: the clocks of the eight coloured words, and 24 additions in both machines."""
+    (r8, _), (r2, _), (top, below) = film_sdf.layout_r8(), film_sdf.layout_r2(), film_both.stages()
+    for stages in (r8, r2, top, below):
+        film_sdf.path(stages, 0)                               # counts the registers in front of every stage
+    for a in fig_spread.LINES:
+        assert [a + int(w) for w in film_sdf.crossings(r8, a)[:1]] == [59] == [a + int(w) for w in film_sdf.crossings(top, a)]
+        clocks = [a + int(w) for w in film_sdf.crossings(r2, a)[:3]]
+        assert clocks == fig_spread.level_clocks(a) == [a + int(w) for w in film_sdf.crossings(below, a)]
+    assert fig_spread.additions() == {35: 2, 43: 2, 51: 4, 59: 6, 75: 2, 83: 2, 91: 4, 107: 2}
+    assert sum(fig_spread.additions().values()) == 24
+
+
+@pytest.mark.parametrize("P,clocks,registers_inside,longest", [(8, 1, 0, 0), (4, 3, 4, 2), (2, 7, 6, 4), (1, 15, 7, 6)])
+def test_between_recall_and_store(P, clocks, registers_inside, longest):
+    """Figure 23: one access to recall and one to store a word, and twelve small butterflies in between."""
+    recall, store, pairs, info = fig_between.life(P)
+    assert sorted(recall) == sorted(store) == list(range(8)) and max(store.values()) + 1 == clocks
+    assert len(pairs) == 12 and info["words"] == registers_inside
+    wait = 0
+    for m in range(8):
+        mine = [t for t, _, a, b in pairs if m in (a, b)]
+        assert len(mine) == 3 and recall[m] <= mine[0] <= mine[1] <= mine[2] <= store[m]
+        wait = max(wait, mine[1] - mine[0], mine[2] - mine[1])
+    assert wait == longest
+
+
+# ---------------------------------------------------------------- the smallest processor, values, timetables, files
+
 def test_smallest_processor():
-    """Film 7: a word is written back to its address 7 clocks after it was read; 135 clocks in all."""
+    """Film 11: a word is written back to its address 7 clocks after it was read; 135 clocks in all."""
     _, trace, info = run_memory_fft(np.ones(N), 1)
     assert len(trace) == 135 and info["adders"] == 6 and info["multipliers"] == 1
     for a, clocks in film_folded.visits(trace).items():
@@ -115,7 +217,7 @@ MACHINES = {"R8SDF": (tt.r8sdf, 8), "R8MDC": (tt.r8mdc, 8), "memory 8": (lambda:
 
 @pytest.mark.parametrize("name", MACHINES)
 def test_timetables_have_the_same_butterflies(name):
-    """Figure 19: all machines of one radix compute the butterflies of one flow graph, each word in the right order."""
+    """Figure 24: all machines of one radix compute the butterflies of one flow graph, each word in the right order."""
     make, radix = MACHINES[name]
     m = make()
     if radix == 8:
@@ -133,7 +235,7 @@ def test_timetables_have_the_same_butterflies(name):
 
 @pytest.mark.parametrize("radix,make", [(8, tt.r8sdf), (2, tt.r23sdf)])
 def test_timetables_of_the_pipelines(radix, make):
-    """Figure 19: the clocks of the combs are the clocks in which the simulated butterflies compute."""
+    """Figure 24: the clocks of the combs are the clocks in which the simulated butterflies compute."""
     x = np.random.default_rng(4).normal(size=N)
     trace = (run_r8sdf if radix == 8 else run_r23sdf)(x)[1]
     for s in range(2 if radix == 8 else 6):
