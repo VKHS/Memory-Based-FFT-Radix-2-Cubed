@@ -1,0 +1,499 @@
+# Memory-based FFT in radix 2³
+
+**How one 64-point transform becomes a flow graph, a pipeline and a memory-based processor, first in radix 8 and then in radix 2³.**
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/dark/01-overview.svg">
+  <img src="figures/light/01-overview.svg" width="100%" alt="Six machines in two rows and three columns. Rows: radix 8 and radix 2 cubed. Columns: flow graph, pipeline, memory-based processor, each with its number of adders, multipliers and clocks for N = 64.">
+</picture>
+
+**Figure 1.** One transform, six machines. Every row starts with the flow graph, where each butterfly is a unit of its own. Folding it once gives the pipeline, with one unit per stage. Folding it again gives the memory-based processor, with one unit for all stages. The second row repeats the three steps after the radix-8 butterfly has been opened into three radix-2 levels.
+
+1. [The FFT in radix 8](#part-1)
+2. [From the flow graph to a pipeline](#part-2)
+3. [From the pipeline to a memory-based processor](#part-3)
+4. [One step further: radix 2³](#part-4)
+5. [The differences](#part-5)
+6. [Run it yourself](#part-6)
+
+**The colours follow one system.**
+
+- Cool colours are data, one colour for each value from 0 to 7. A word has the colour of the butterfly it waits for. Figure 10 uses the same colours for the bank and Figure 11 (a) for the slot.
+- Warm colours are rotations. Orange-red is a full complex multiplier. Yellow is the fixed 45° rotation $`W_8`$, which needs only adders and two constants. An empty outline is $`-j`$, which is only a swap and a sign.
+- Solid blocks and combs are butterflies, that is, adders and subtractors.
+
+All machines are drawn for $`N=64`$, small enough to show every word, every register and every clock. The text gives the rule for any $`N=8^{\nu}`$. The indices, exponents, register contents and clock numbers are read from simulated machines in [`models/`](models), and the tests compare these machines with a reference FFT. The models have no extra pipeline registers; in real hardware such registers add a constant latency.
+
+---
+
+<a id="part-1"></a>
+
+## 1. The FFT in radix 8
+
+### 1.1 Two rounds of 8-point transforms
+
+The 64-point DFT is
+
+```math
+X[k]=\sum_{n=0}^{63}x[n]\,W_{64}^{\,nk},\qquad W_N=e^{-j2\pi/N}.
+```
+
+Computed as written, it takes $`64\times 64=4096`$ complex multiplications. The FFT [1] avoids most of them by writing both indices with two octal digits:
+
+```math
+n=8n_1+n_0,\qquad k=k_0+8k_1,\qquad n_1,n_0,k_0,k_1\in\{0,\dots,7\}.
+```
+
+The product of the two indices then has four parts:
+
+```math
+nk=8\,n_1k_0+64\,n_1k_1+n_0k_0+8\,n_0k_1 .
+```
+
+The second part disappears because $`W_{64}^{64}=1`$. The first and the last part belong to 8-point transforms because $`W_{64}^{8}=W_8`$. Only $`n_0k_0`$ remains as a rotation of the 64-point transform:
+
+```math
+X[k_0+8k_1]=\underbrace{\sum_{n_0=0}^{7}W_8^{\,n_0k_1}}_{\text{stage 2}}\;\underbrace{W_{64}^{\,n_0k_0}}_{\text{twiddle}}\;\underbrace{\sum_{n_1=0}^{7}x[8n_1+n_0]\,W_8^{\,n_1k_0}}_{\text{stage 1: }A[k_0,n_0]}
+```
+
+So the transform has three steps: eight 8-point DFTs, 64 twiddle factors, and eight 8-point DFTs again.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/dark/02-index-map.svg">
+  <img src="figures/light/02-index-map.svg" width="100%" alt="Three 8 by 8 tables: the input indices, the twiddle exponents n0 k0 and the output indices. Below, the magnitudes of a tone at k = 11 after each stage: 64 words of 1, 8 words of 8, one word of 64.">
+</picture>
+
+**Figure 2.** The three tables are the same 64 words of memory at three moments.
+
+- **(a)** The input fills the table row by row. Stage 1 takes one column, the eight samples with the same $`n_0`$, and replaces it by its 8-point DFT. The row number was $`n_1`$; it is now $`k_0`$.
+- **(b)** Every word is multiplied by $`W_{64}^{n_0k_0}`$. The first row and the first column have exponent 0. Of the other 49 words, the one with exponent 16 is multiplied by $`-j`$, so 48 true rotations remain.
+- **(c)** Stage 2 takes one row, the eight words with the same $`k_0`$, and replaces it by its 8-point DFT. The column number was $`n_0`$; it is now $`k_1`$. The word in row $`k_0`$ and column $`k_1`$ is $`X[k_0+8k_1]`$.
+- **(d)** A pure tone at $`k=11`$ shows what the stages do. Stage 1 collects its 64 words in row $`k_0=3`$. Stage 2 collects this row in column $`k_1=1`$. Every stage finds one octal digit of the frequency, the lowest digit first.
+
+### 1.2 The radix-8 butterfly
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/dark/03-radix-8-butterfly.svg">
+  <img src="figures/light/03-radix-8-butterfly.svg" width="100%" alt="The radix-8 butterfly as a comb with eight dots, its signal flow graph with three radix-2 levels, and the eight powers of W8 on the unit circle.">
+</picture>
+
+**Figure 3.** The 8-point DFT used in both stages is the *radix-8 butterfly* [2].
+
+- **(a)** Its symbol in the following figures is a comb with one dot for every word that it takes and returns.
+- **(b)** Inside are three levels of radix-2 butterflies. A radix-2 butterfly is one addition and one subtraction, so there are $`3\times 4\times 2=24`$ complex adders. Between the levels, three words are multiplied by $`-j`$, one by $`W_8`$ and one by $`W_8^3`$.
+- **(c)** Even powers of $`W_8`$ are free. $`W_8`$ itself costs two real adders and two real multiplications by the constant $`1/\sqrt2`$, and $`W_8^3=-j\,W_8`$ uses the same hardware. With $`1/\sqrt2\approx 181/256`$ each of these multiplications is only three more real adders ($`5v=v+4v`$, $`165v=5v+32\cdot5v`$, $`181v=165v+16v`$), so no multiplier is needed inside the butterfly.
+
+### 1.3 The flow graph
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/dark/04-radix-8-flow-graph.svg">
+  <img src="figures/light/04-radix-8-flow-graph.svg" width="100%" alt="The complete 64-point radix-8 flow graph: 64 horizontal lines, eight butterflies with legs eight lines apart, a column with the twiddle exponents, and eight butterflies on neighbouring lines.">
+</picture>
+
+**Figure 4.** The complete radix-8 FFT for $`N=64`$. Three things in this graph decide what the hardware will look like:
+
+- **The computation is in place.** A butterfly returns its results to the lines from which it took its words. 64 words of storage are enough.
+- **The leg distance.** The legs of a butterfly are 8 lines apart in stage 1 and 1 line apart in stage 2. These distances become the delays of the pipeline.
+- **The output order.** Line $`8a_1+a_0`$ holds $`X[a_1+8a_0]`$: the two octal digits of the line number are exchanged.
+
+For any $`N=8^{\nu}`$ there are $`\nu`$ stages with $`N/8`$ butterflies each. In stage $`s`$ the legs are $`N/8^{s}`$ lines apart, and between the stages stand $`\nu-1`$ columns of twiddle factors. For $`N=64`$ this is 384 complex additions, 48 twiddle multiplications, and 32 rotations by $`W_8`$ or $`W_8^3`$ inside the butterflies.
+
+---
+
+<a id="part-2"></a>
+
+## 2. From the flow graph to a pipeline
+
+### 2.1 Fold once: one butterfly per stage
+
+The eight butterflies of a stage do the same work on different words. If the words come one after the other, one butterfly can do the work of all eight, at eight different clocks. This is *folding*.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/dark/05-folding.svg">
+  <img src="figures/light/05-folding.svg" width="100%" alt="The sixteen butterflies as a table with two rows and eight columns, drawn for four machines. The number in each cell is the clock at which the butterfly runs.">
+</picture>
+
+**Figure 5.** The 16 butterflies as a table, one row per stage. A frame is one piece of hardware, and the number in a cell is the clock at which this butterfly runs.
+
+- **(a)** In the flow graph every butterfly has its own frame.
+- **(b), (c)** In a pipeline each row shares one frame. The two pipelines differ in how many words arrive per clock.
+- **(d)** In the memory-based processor all butterflies share one frame. That is the second fold, in section 3.
+
+The last line of the figure is the key to all three machines: between two stages a word waits *on a line*, *in a delay*, or *at an address*.
+
+### 2.2 One word per clock: R8SDF
+
+Let the word of line $`n`$ arrive at clock $`n`$. Lines become clocks, and the legs of a stage-1 butterfly, 8 lines apart, are now 8 clocks apart. The butterfly can start when its last leg arrives; the seven other words wait in seven delays of 8 words. In stage 2 the legs are 1 clock apart, which needs seven delays of 1 word. For any $`N=8^{\nu}`$ the delays of all stages add up to
+
+```math
+7\left(\frac N8+\frac N{64}+\dots+1\right)=N-1\ \text{words}.
+```
+
+The results go back into the delays from which the words came. This gives the pipeline its name: radix-8 *single-path delay feedback*, R8SDF. The type is described in [3], and [7] is a survey of all pipelined FFTs.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/dark/06-r8sdf-registers.svg">
+  <img src="figures/light/06-r8sdf-registers.svg" width="100%" alt="All 63 registers of the R8SDF pipeline at clock 59, when the first butterfly computes, and at clock 67, when the registers move their words one place to the right.">
+</picture>
+
+**Figure 6.** The complete R8SDF pipeline for $`N=64`$, drawn register by register. Words move from left to right.
+
+- **(a) Clock 59, stage 1 computes.** Butterfly 3 takes $`x[3],x[11],\dots,x[51]`$ from the right ends of the seven delays and $`x[59]`$ directly from the input. Result $`k_0=0`$ leaves at once. Results $`k_0=1,\dots,7`$ enter the left ends of the delays, where seven places have just become free.
+- **(b) Clock 67, stage 1 fills.** The butterfly is idle and the seven delays form one chain of 56 registers. Every word moves one place, one result leaves at the right end, and one sample of the next transform enters at the left end.
+
+Only one word per clock passes from stage 1 to stage 2, so one full multiplier is enough for all twiddle factors.
+
+The clock counter, which counts modulo 64, is the whole control. Written in octal it has two digits: stage 1 computes when the first digit is 7, and stage 2 computes when the second digit is 7. In all other clocks the stage fills.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/dark/07-r8sdf-clocks.svg">
+  <img src="figures/light/07-r8sdf-clocks.svg" width="100%" alt="Clock diagram of the R8SDF pipeline: 128 clocks with input, occupied registers, butterflies, twiddles and output, and the clocks 60 to 77 with every word written out.">
+</picture>
+
+**Figure 7.** The same pipeline over time.
+
+- **(a)** The 56 registers of stage 1 fill with inputs, turn into results within eight clocks, and empty while the next inputs move in. From then on they are always full. Butterfly 1 works in the clocks 56 to 63, and butterfly 2 in one clock of every eight.
+- **(b)** Every word between clock 60 and clock 77. $`X[0]`$ leaves at clock $`63=N-1`$. After that one result leaves in every clock, in the order $`X[0],X[8],X[16],\dots`$ of the flow graph.
+
+### 2.3 Eight words per clock: R8MDC
+
+Figure 7 also shows the weakness of R8SDF: each butterfly works in only one clock out of eight. A radix-8 butterfly is busy only if it gets eight new words in every clock. The radix-8 *multi-path delay commutator*, R8MDC, does this. Its lane $`m`$ receives $`x[8m+t]`$ at clock $`t`$.
+
+Now the words need a new order between the stages. Butterfly 1 delivers eight different $`k_0`$ in one clock, but butterfly 2 needs eight words with the same $`k_0`$. The commutator exchanges the two directions: lane $`k_0`$ is delayed by $`k_0`$ clocks, a switch turns by one lane per clock, and lane $`n_0`$ is delayed by $`7-n_0`$ clocks.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/dark/08-r8mdc.svg">
+  <img src="figures/light/08-r8mdc.svg" width="100%" alt="The R8MDC pipeline with two butterflies, seven multipliers, two triangles of registers and a rotating switch, and four tables that show how the commutator transposes an 8 by 8 block of words.">
+</picture>
+
+**Figure 8.** The R8MDC pipeline and its commutator.
+
+- **(a)** The hardware at clock 11 of a running stream. The two triangles of registers hold 28 words each.
+- **(b)** The same 64 words at four places of the commutator. The delays shear the block, the switch turns every column, and the second delays shear it back. Rows have become columns.
+
+Both butterflies now work in every clock and a transform enters every 8 clocks. For any $`N=8^{\nu}`$ the storage is $`N-8`$ words. The price is one full multiplier for every lane with $`k_0\ne 0`$, seven per twiddle column instead of one.
+
+---
+
+<a id="part-3"></a>
+
+## 3. From the pipeline to a memory-based processor
+
+### 3.1 Fold again: one butterfly for all stages
+
+A pipeline has one butterfly per stage, so its hardware grows with $`\log N`$. But the stages also do the same work. So fold once more: one butterfly runs all butterflies of stage 1, then all butterflies of stage 2, and so on. Each run through the data is called a *pass*.
+
+The delays cannot follow this fold. A delay makes every word wait for the same number of clocks, 8 in stage 1 and 1 in stage 2, and one delay cannot do both. A memory has no fixed waiting time: a word stays at its address until it is read. So the registers become a RAM of $`N`$ words, and the wiring of the delays becomes a sequence of addresses.
+
+| In the pipeline | In the memory-based processor |
+|---|---|
+| $`\nu`$ butterflies, one per stage | 1 butterfly, $`\nu`$ passes |
+| delays of $`N/8^{s}`$ words | a RAM of $`N`$ words, split into 8 banks |
+| results feed back into the delays | results return to the addresses they came from |
+| commutator with delays and a switch | read rotator and write rotator |
+| place of a word in the stream | address of the word |
+| octal digits of the clock | counter with the stage and the butterfly number $`b`$ |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/dark/09-memory-radix-8.svg">
+  <img src="figures/light/09-memory-radix-8.svg" width="100%" alt="The memory-based radix-8 processor at clock 3: eight banks with their addresses, read rotator, radix-8 butterfly, seven multipliers, write rotator and the write-back path.">
+</picture>
+
+**Figure 9.** The complete processor at clock 3 of stage 1. Every bank delivers one word, the eight framed ones. The read rotator puts them into the order of the slots $`m=0,\dots,7`$, that is, into the order of the butterfly's legs. The results are multiplied by $`W_{64}^{bm}`$, the write rotator turns them back, and they replace the eight words that were read. The colours in the memory show the progress: the words of butterflies 0, 1 and 2 already wait for stage 2.
+
+### 3.2 Eight words from eight banks
+
+The butterfly takes eight words and returns eight words in every clock. A memory with one read port and one write port handles only one of each. Therefore the memory is split into eight banks, and the eight words of every butterfly must lie in eight different banks, in *every* stage.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/dark/10-bank-map.svg">
+  <img src="figures/light/10-bank-map.svg" width="100%" alt="Two maps from addresses to banks. With bank = a1 a stage-2 butterfly finds all its words in one bank. With bank = (a1 + a0) mod 8 every row and every column contains all eight banks. The third table shows the addresses inside the eight banks.">
+</picture>
+
+**Figure 10.** Addresses are written as $`a=8a_1+a_0`$. A butterfly of stage 1 is a column of the table, a butterfly of stage 2 is a row.
+
+- **(a)** The simple choice, bank $`=a_1`$, is right for stage 1. In stage 2 all eight words lie in the same bank, and one butterfly would need eight clocks.
+- **(b)** The digit sum is right for both stages. The eight addresses of a butterfly differ in exactly one octal digit. This digit runs through 0 to 7, and so does the digit sum modulo 8.
+- **(c)** The same map seen from the eight memories: the bank is the digit sum, the row is the address without its lowest digit.
+
+The argument holds for any number of digits, so the rule for $`N=8^{\nu}`$ is
+
+```math
+\text{bank}(a)=\Big(\sum_{i=0}^{\nu-1}a_i\Big)\bmod 8,\qquad \text{row}(a)=\lfloor a/8\rfloor .
+```
+
+For two banks and radix 2 this is the parity rule of Pease [8], for which Cohen gave a simple control [9]. Johnson solved the problem for any radix [10]. The digit sum also makes the rotators simple. If $`s`$ is the sum of the digits that the butterfly leaves unchanged, slot $`m`$ always lies in bank $`(m+s)\bmod 8`$, so the rotators only have to turn by $`s`$.
+
+### 3.3 The sixteen clocks
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/dark/11-memory-radix-8-clocks.svg">
+  <img src="figures/light/11-memory-radix-8-clocks.svg" width="100%" alt="All sixteen clocks of the memory-based radix-8 processor: the address read from each bank, the rotation, the seven twiddle exponents, and five snapshots of the memory.">
+</picture>
+
+**Figure 11.** The whole transform.
+
+- **(a)** One column is one clock. Every bank appears once in every column: no conflict and no idle bank. In stage 1 the addresses run along diagonals of the banks, in stage 2 all banks read the same row.
+- **(b)** The multipliers work in stage 1 and pass the words unchanged in stage 2, because the last stage has no twiddle factors.
+- **(c)** The memory after every fourth clock. Stage 1 replaces the inputs column by column, stage 2 replaces the results of stage 1 row by row.
+
+A transform takes $`\nu N/8`$ clocks: 16 for $`N=64`$, 192 for $`N=512`$, 2048 for $`N=4096`$. Pipeline registers in the datapath add a short wait between the passes for $`N=64`$, because the first butterfly of stage 2 needs a result of every butterfly of stage 1.
+
+**Continuous streams.** While one memory is being transformed, the next samples need a place. Two memories of $`N`$ words that change their roles after every transform are enough [11]. If one sample arrives per clock, a new transform is due every $`N`$ clocks, and the single butterfly needs $`\nu N/8`$ of them. For $`N=4096`$ it is busy half of the time.
+
+Two published estimators are built around such a processor: a 512-point radix-8 FFT with eight banks computes the power spectrum and the bispectrum of biomedical signals in [12], and a radix-2² FFT is the core of the Welch estimator in [13].
+
+---
+
+<a id="part-4"></a>
+
+## 4. One step further: radix 2³
+
+### 4.1 One bit at a time
+
+Radix 8 treats the butterfly as one closed block of 24 adders. Figure 3 showed what is inside: three levels of radix-2 butterflies. **Radix 2³ opens the block and lets every level be a stage of its own.** The additions and rotations stay the same. The unit that can be folded becomes twelve times smaller: 2 adders instead of 24.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/dark/12-one-tone.svg">
+  <img src="figures/light/12-one-tone.svg" width="100%" alt="A tone at k = 11 in the memory. Radix 8: 64, 8 and 1 words. Radix 2 cubed: 64, 32, 16, 8, 4, 2 and 1 words, one bit of k per level.">
+</picture>
+
+**Figure 12.** The tone of Figure 2 in both algorithms. A radix-8 stage finds three bits of $`k`$ at once. A radix-2³ level finds one bit and halves the number of words that the tone occupies. After three levels both have reached the same point, in a different row, because radix 2³ writes the bits of $`k`$ in reversed order.
+
+### 4.2 Moving the rotations
+
+The ordinary radix-2 FFT also has radix-2 levels. Its problem is the rotations: general twiddle factors follow every level except the last three. Radix 2³ is radix 2 with its rotations moved to better places. To see how, write the two octal digits of stage 1 with their bits:
+
+```math
+n_1=4p_1+2p_2+p_3,\qquad k_0=q_1+2q_2+4q_3 .
+```
+
+Level I adds and subtracts the words with $`p_1=0`$ and $`p_1=1`$ and so produces the bit $`q_1`$. Level II turns $`p_2`$ into $`q_2`$, and level III turns $`p_3`$ into $`q_3`$.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/dark/13-moving-rotations.svg">
+  <img src="figures/light/13-moving-rotations.svg" width="100%" alt="The rule for moving a rotation behind a butterfly, the exponents of radix 2 and their new places in radix 2 cubed, and maps of all rotations on the 64 lines for both algorithms.">
+</picture>
+
+**Figure 13.** From radix 2 to radix 2³.
+
+- **(a) The rule.** An angle that is the same on both legs of a butterfly can be applied after the butterfly.
+- **(b) The move.** After level I, radix 2 rotates by the exponent $`(16p_2+8p_3+n_0)\,q_1`$. Only $`16p_2q_1`$ depends on $`p_2`$ and has to stay in front of level II. The term $`8p_3q_1`$ may move behind level II, and $`n_0q_1`$ may move behind level II and level III. The same is done with the exponents of level II. What remains after level I is $`1`$ or $`-j`$. What remains after level II is a power of $`W_8`$. All general angles meet after level III, and their sum is $`n_0(q_1+2q_2+4q_3)=n_0k_0`$, exactly the twiddle factor of radix 8.
+- **(c) The result.** The number of general rotations falls from 68 to 44. For hardware it matters even more that they now stand in one row of the map instead of three, because in a pipeline every such row is one full multiplier.
+
+Written as formulas, stage 1 has become three short sums and one twiddle factor:
+
+```math
+\begin{aligned}
+\text{level I} && u&=\sum_{p_1=0}^{1}(-1)^{p_1q_1}\;x[32p_1+16p_2+8p_3+n_0]\\
+\text{level II} && v&=\sum_{p_2=0}^{1}(-1)^{p_2q_2}\,(-j)^{p_2q_1}\;u\\
+\text{level III} && A[k_0,n_0]&=\sum_{p_3=0}^{1}(-1)^{p_3q_3}\,W_8^{\,p_3(q_1+2q_2)}\;v\\
+\text{twiddle} && B[k_0,n_0]&=A[k_0,n_0]\;W_{64}^{\,n_0k_0}
+\end{aligned}
+```
+
+This is the radix-2³ algorithm of He and Torkelson [5], the next member of the family that started with radix 2² [4].
+
+### 4.3 The flow graph
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/dark/14-radix-2-3-flow-graph.svg">
+  <img src="figures/light/14-radix-2-3-flow-graph.svg" width="100%" alt="The complete 64-point radix-2 cubed flow graph with six levels of radix-2 butterflies, -j after level I, powers of W8 after level II and the full twiddle factors after level III.">
+</picture>
+
+**Figure 14.** The complete radix-2³ FFT on the same 64 lines as Figure 4. Every comb of the radix-8 graph has become twelve small combs of the same colour, four in each level. Compare the two graphs line by line:
+
+- **The leg distances** are 32, 16, 8, 4, 2 and 1.
+- **The full twiddle factors** are those of radix 8, but their rows come in the order $`k_0=0,4,2,6,1,5,3,7`$. Reversing the three bits of the row number gives $`k_0`$.
+- **The output order** is bit reversal: line $`a`$ holds $`X`$ at the index with the six bits of $`a`$ in reversed order.
+
+For any $`N`$ the pattern repeats every three levels: $`-j`$, powers of $`W_8`$, full twiddle factors.
+
+### 4.4 The pipeline: R2³SDF
+
+Now fold the graph as in section 2. Every level gets one radix-2 butterfly and one delay as long as its leg distance.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/dark/15-r2-3sdf-registers.svg">
+  <img src="figures/light/15-r2-3sdf-registers.svg" width="100%" alt="All 63 registers of the R2 cubed SDF pipeline at the clocks 59 and 35: delays of 32, 16, 8, 4, 2 and 1 words, each with its own radix-2 butterfly.">
+</picture>
+
+**Figure 15.** The R2³SDF pipeline on the same scale as the R8SDF pipeline of Figure 6.
+
+- **The registers are the same.** The first three delays hold $`32+16+8=56`$ words, as many as stage 1 of radix 8. The last three hold $`4+2+1=7`$, as many as stage 2. The total is again $`N-1`$.
+- **The full multiplier stands in the same place** between the two groups. Inside a group there is one $`-j`$ and one $`W_8`$ rotator, which is set to $`1,W_8,-j`$ or $`W_8^3`$.
+- **The control is the same counter, read in binary.** A level computes when its bit is 1.
+
+At clock $`59=(111\,011)_2`$ the levels I, II and III work at the same time. This is the moment when the radix-8 butterfly works. At clock $`35=(100\,011)_2`$ only level I of the first group works, while the radix-8 butterfly is idle.
+
+<details>
+<summary><b>Watch both pipelines run, clock by clock</b> (animation)</summary>
+<br>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/dark/anim-pipelines.svg">
+  <img src="figures/light/anim-pipelines.svg" width="100%" alt="Animation of the 63 registers of the R8SDF and of the R2 cubed SDF pipeline over 64 clocks of a running stream.">
+</picture>
+</details>
+
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/dark/16-adders-at-work.svg">
+  <img src="figures/light/16-adders-at-work.svg" width="100%" alt="Bars for the adders of both pipelines over 64 clocks. Radix 8 uses 384 of 3072 possible additions, radix 2 cubed 384 of 768.">
+</picture>
+
+**Figure 16.** Why radix 2³ needs four times fewer adders. The solid area is the work, 384 complex additions per transform in both pipelines. Radix 8 needs all 24 adders of a stage in the same clock, when the three bits of its digit are 1 1 1. Radix 2³ does the additions of level I whenever the first bit is 1, at 1 0 0, 1 0 1, 1 1 0 and 1 1 1. The work spreads over half of all clocks, and 2 adders do what 8 did before.
+
+There is a second gain. In a delay-feedback stage the results pass from the delay through the butterfly and back into the delay. The last stage has delays of one register, so its complete butterfly must settle within one clock. In R8SDF this is a chain of three additions and a $`W_8`$ rotation. In R2³SDF it is one addition.
+
+### 4.5 The memory-based radix-2³ processor
+
+The last step is to put the open butterfly into the memory-based processor.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/dark/17-memory-radix-2-3.svg">
+  <img src="figures/light/17-memory-radix-2-3.svg" width="100%" alt="The memory-based radix-2 cubed processor at clock 3 with the open butterfly between the rotators, and the passes and clocks for N = 64 to 4096.">
+</picture>
+
+**Figure 17.** The memory-based radix-2³ processor.
+
+- **(a)** The processor for $`N=64`$ at the same clock as in Figure 9. Memory, bank map, rotators, the seven multipliers and the 16 clocks are unchanged. Only the order inside a group is new: slot $`m`$ now returns the result whose $`k_0`$ is $`m`$ with its three bits reversed, and the exponents follow this order.
+- **(b)** With eight words per clock the open butterfly is not cheaper than the closed one. What it gives is freedom. **The first freedom is the length.** If $`\log_2 N`$ is not a multiple of three, one or two address bits are left for the last pass, and the butterfly stops after level I or level II. So the same machine transforms every power of two. The bank map needs one small extension: a last digit of one bit is multiplied by 4, and a last digit of two bits by 2, before the digits are added.
+
+<details>
+<summary><b>Watch the processor run its 16 clocks</b> (animation)</summary>
+<br>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/dark/anim-memory.svg">
+  <img src="figures/light/anim-memory.svg" width="100%" alt="Animation of the memory-based radix-2 cubed processor: banks, rotators, open butterfly and multipliers during the 16 clocks of a 64-point transform.">
+</picture>
+</details>
+
+**The second freedom is the number of words per clock.** A closed radix-8 butterfly always needs eight words at once. The open butterfly can be folded once more, level by level.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/dark/18-words-per-clock.svg">
+  <img src="figures/light/18-words-per-clock.svg" width="100%" alt="The open butterfly for 8, 4, 2 and 1 words per clock, with the number of adders, multipliers, rotators, registers, banks and clocks of each version.">
+</picture>
+
+**Figure 18.** The same processor with $`P=8,4,2`$ and 1 words per clock. Half the words need half the banks and, down to $`P=2`$, half the adders, and the adders stay busy in every clock. The version with $`P=1`$ is a small R2³SDF pipeline with delays of 4, 2 and 1 words that is used again in every pass. The last row gives a conflict-free bank map for each version; for $`P=2`$ it is the parity of the address bits.
+
+This makes it possible to fit the processor to the task. A transform takes $`\lceil\log_8N\rceil\,N/P`$ clocks. To follow a stream of one sample per clock it must finish within $`N`$ clocks, so
+
+```math
+P\ \ge\ \lceil\log_8 N\rceil .
+```
+
+For $`N=4096`$ four words per clock are enough: 12 adders and 4 full multipliers, instead of the 24 adders and 7 multipliers of the radix-8 butterfly.
+
+---
+
+<a id="part-5"></a>
+
+## 5. The differences
+
+### 5.1 What every step keeps and what it changes
+
+| Step | Stays the same | Changes |
+|---|---|---|
+| flow graph → pipeline | the stages, the butterfly, the twiddle factors | the $`N/8`$ butterflies of a stage become one; lines become clocks; leg distances become delays |
+| pipeline → memory-based | the butterfly, the twiddle factors, a storage of about $`N`$ words | $`\nu`$ butterflies become one; delays become addresses; the stream becomes passes; new parts are the bank map and the rotators |
+| radix 8 → radix 2³ | every addition, every rotation, the storage | one unit of 24 adders becomes three levels; the levels can be folded, used in part, and spread over time |
+
+### 5.2 Radix 8 against radix 2³
+
+| | Radix 8 | Radix 2³ |
+|---|---|---|
+| Unit that is folded | a butterfly with 24 complex adders | a level with 2 complex adders |
+| Bits of $`k`$ found at a time | 3 | 1 |
+| Rotations | $`W_N`$ after every stage, $`-j`$ and $`W_8`$ hidden in the butterfly | $`-j`$ after level I, powers of $`W_8`$ after level II, $`W_N`$ after level III |
+| Work for $`N=64`$ | 384 additions, 48 twiddles, 32 $`W_8`$ rotations | the same |
+| Control of the pipeline | octal digit is 7 | bit is 1 |
+| Pipeline with 1 word per clock | $`24\nu`$ adders, 12.5 % at work | $`6\nu`$ adders, 50 % at work |
+| Shortest feedback loop | three additions and one $`W_8`$ rotation | one addition |
+| Pipeline with adders always busy | 8 words per clock | 2, 4 or 8 words per clock |
+| Memory-based, words per clock | 8 | 8, 4, 2 or 1 |
+| Transform length | $`N=8^{\nu}`$ | any power of two |
+| Output order | octal digits reversed | bits reversed |
+
+In one sentence: radix 2³ does not save operations against radix 8, it saves hardware that would stand idle.
+
+### 5.3 All numbers
+
+The numbers are for $`N=64`$; the rule for $`N=8^{\nu}`$ stands in brackets where it depends on $`N`$. $`P`$ is the number of words per clock. *Adders* are complex adders, *at work* is the part of the clocks in which they compute, *words* are registers and memory together, and *clocks* are counted per transform in a continuous run.
+
+<!-- numbers -->
+| Design | P | Adders | At work | $`W_8`$ rotators | Full multipliers | Words | Clocks |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| R8SDF | 1 | 48 $`(24\nu)`$ | 12.5 % | 4 $`(2\nu)`$ | 1 $`(\nu-1)`$ | 63 $`(N-1)`$ | 64 $`(N)`$ |
+| R8MDC | 8 | 48 $`(24\nu)`$ | 100 % | 4 $`(2\nu)`$ | 7 $`(7\nu-7)`$ | 56 $`(N-8)`$ | 8 $`(N/8)`$ |
+| memory, radix 8 | 8 | 24 | 100 % | 2 | 7 | 64 $`(N)`$ | 16 $`(\nu N/8)`$ |
+| R2³SDF | 1 | 12 $`(6\nu)`$ | 50 % | 2 $`(\nu)`$ | 1 $`(\nu-1)`$ | 63 $`(N-1)`$ | 64 $`(N)`$ |
+| R2³MDC | 2 | 12 $`(6\nu)`$ | 100 % | 4 $`(2\nu)`$ | 2 $`(2\nu-2)`$ | 62 $`(N-2)`$ | 32 $`(N/2)`$ |
+| R2³MDC | 4 | 24 $`(12\nu)`$ | 100 % | 4 $`(2\nu)`$ | 4 $`(4\nu-4)`$ | 60 $`(N-4)`$ | 16 $`(N/4)`$ |
+| memory, radix 2³ | 8 | 24 | 100 % | 2 | 7 | 64 $`(N)`$ | 16 $`(\nu N/8)`$ |
+| memory, radix 2³ | 4 | 12 | 100 % | 2 | 4 | 68 $`(N+4)`$ | 32 $`(\nu N/4)`$ |
+| memory, radix 2³ | 2 | 6 | 100 % | 2 | 2 | 70 $`(N+6)`$ | 64 $`(\nu N/2)`$ |
+| memory, radix 2³ | 1 | 6 | 50 % | 1 | 1 | 71 $`(N+7)`$ | 128 $`(\nu N)`$ |
+<!-- end -->
+
+R2³MDC is the radix-2³ version of the commutator pipeline of section 2.3 [6]; with 8 words per clock it has the same adders, full multipliers and registers as R8MDC. A continuous stream needs a second memory of $`N`$ words in the memory-based designs. A single transform takes 1, 3 or 7 clocks more than the table says for $`P=4`$, 2 or 1 (Figure 18), because the last words are still in the registers of the folded butterfly.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="figures/dark/19-comparison.svg">
+  <img src="figures/light/19-comparison.svg" width="100%" alt="Two logarithmic charts for N = 512: complex adders and full multipliers against words per clock. The designs lie on lines of equal adder use: 12.5, 50 and 100 percent.">
+</picture>
+
+**Figure 19.** All designs for $`N=512`$ in one picture. A point further to the left on the same line is the same design idea, folded further.
+
+- **(a)** In the adders there are only three lines. R8SDF stands alone at 12.5 %. The one-word versions of radix 2³ share the 50 % line. All others use their adders in every clock.
+- **(b)** The multipliers do not depend on the radix, only on the kind of machine. In a memory-based processor they rest during the last pass, so its line lies higher.
+
+### 5.4 Which one to use
+
+| Task | Design | For $`N=4096`$ |
+|---|---|---|
+| stream with 1 word per clock, least memory | R2³SDF | 24 adders, 3 full multipliers, 4095 words |
+| the same stream, fewest adders | memory-based radix 2³ with $`P=4`$ | 12 adders, 4 full multipliers, two memories of 4096 words |
+| stream with 2, 4 or 8 words per clock | R2³MDC, or R8MDC for 8 words | 24, 48 or 96 adders; 6, 12 or 21 full multipliers; about 4090 words |
+| low data rate, or many transform lengths on one machine | memory-based radix 2³ with $`P=1`$ or 2 | 6 adders, 1 or 2 full multipliers, 4096 words |
+| one block as fast as one butterfly allows | memory-based with $`P=8`$; closed and open butterfly are equal, only the open one accepts lengths other than $`8^{\nu}`$ | 24 adders, 7 full multipliers, 2048 clocks |
+
+---
+
+<a id="part-6"></a>
+
+## 6. Run it yourself
+
+```bash
+pip install numpy pytest
+python -m pytest tests          # every machine against numpy's FFT, and the rules and tables of this page
+python -m models.costs          # the table of section 5.3 for N = 64, 512 and 4096
+python -m models.traces         # writes the clock-by-clock tables in traces/
+
+pip install fonttools brotli uharfbuzz
+python -m drawing.build         # draws all figures again
+```
+
+| Folder | Content |
+|---|---|
+| [`models/`](models) | the flow graphs, the pipelines (R8SDF, R8MDC, R2³SDF, R2³MDC) and the memory-based processors, simulated clock by clock |
+| [`traces/`](traces) | complete tables for $`N=64`$: every word, address, bank, slot and twiddle exponent at every clock, for eight machines |
+| [`drawing/`](drawing) | the scripts that draw the figures from the models; the typeface is IBM Plex (SIL Open Font License) |
+| [`tests/`](tests) | flow graphs for $`N=8`$ to 4096, pipelines for 64 to 4096, and memory-based processors for all powers of two from 8 to 4096 with 1, 2, 4 and 8 words per clock |
+
+## References
+
+1. J. W. Cooley, J. W. Tukey, "An algorithm for the machine calculation of complex Fourier series," *Mathematics of Computation*, 1965. [doi:10.1090/S0025-5718-1965-0178586-1](https://doi.org/10.1090/S0025-5718-1965-0178586-1)
+2. G. D. Bergland, "A fast Fourier transform algorithm using base 8 iterations," *Mathematics of Computation*, 1968. [doi:10.1090/S0025-5718-1968-0226899-X](https://doi.org/10.1090/S0025-5718-1968-0226899-X)
+3. E. H. Wold, A. M. Despain, "Pipeline and parallel-pipeline FFT processors for VLSI implementations," *IEEE Transactions on Computers*, 1984. [doi:10.1109/TC.1984.1676458](https://doi.org/10.1109/TC.1984.1676458)
+4. S. He, M. Torkelson, "A new approach to pipeline FFT processor," *International Conference on Parallel Processing (IPPS)*, 1996. [doi:10.1109/IPPS.1996.508145](https://doi.org/10.1109/IPPS.1996.508145)
+5. S. He, M. Torkelson, "Designing pipeline FFT processor for OFDM (de)modulation," *URSI International Symposium on Signals, Systems, and Electronics (ISSSE)*, 1998. [doi:10.1109/ISSSE.1998.738077](https://doi.org/10.1109/ISSSE.1998.738077)
+6. M. Garrido, J. Grajal, M. A. Sánchez, O. Gustafsson, "Pipelined radix-2ᵏ feedforward FFT architectures," *IEEE Transactions on VLSI Systems*, 2013. [doi:10.1109/TVLSI.2011.2178275](https://doi.org/10.1109/TVLSI.2011.2178275)
+7. M. Garrido, "A survey on pipelined FFT hardware architectures," *Journal of Signal Processing Systems*, 2022. [doi:10.1007/s11265-021-01655-1](https://doi.org/10.1007/s11265-021-01655-1)
+8. M. C. Pease, "Organization of large scale Fourier processors," *Journal of the ACM*, 1969. [doi:10.1145/321526.321536](https://doi.org/10.1145/321526.321536)
+9. D. Cohen, "Simplified control of FFT hardware," *IEEE Transactions on Acoustics, Speech, and Signal Processing*, 1976. [doi:10.1109/TASSP.1976.1162854](https://doi.org/10.1109/TASSP.1976.1162854)
+10. L. G. Johnson, "Conflict free memory addressing for dedicated FFT hardware," *IEEE Transactions on Circuits and Systems II*, 1992. [doi:10.1109/82.142032](https://doi.org/10.1109/82.142032)
+11. B. G. Jo, M. H. Sunwoo, "New continuous-flow mixed-radix (CFMR) FFT processor using novel in-place strategy," *IEEE Transactions on Circuits and Systems I*, 2005. [doi:10.1109/TCSI.2005.846667](https://doi.org/10.1109/TCSI.2005.846667)
+12. A. Khalili Sadaghiani, B. Forouzandeh, "High-performance power spectral/bispectral estimator for biomedical signal processing applications using novel memory-based FFT processor," *Integration*, 2024. [doi:10.1016/j.vlsi.2024.102241](https://doi.org/10.1016/j.vlsi.2024.102241)
+13. A. Khalili Sadaghiani, S. Sheikhaei, B. Forouzandeh, "Low complexity multiplierless Welch estimator based on memory-based FFT," *Journal of Circuits, Systems and Computers*, 2022. [doi:10.1142/S0218126622200031](https://doi.org/10.1142/S0218126622200031)
