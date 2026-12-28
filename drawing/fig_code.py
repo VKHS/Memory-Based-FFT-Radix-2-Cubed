@@ -41,7 +41,7 @@ WORDS = re.compile(r"\b(wire|reg|assign|always|posedge|for|if|else|begin|end|loc
 def badge(c, S, x, y, n, r=9.5):
     c.circle(x, y, r + 1.6, "#ffffff")
     c.circle(x, y, r, S.busy)
-    c.ctext(x, y, str(n), 12, "#ffffff", 600)
+    c.ctext(x, y, str(n), 12 if r > 9 else 10, "#ffffff", 600)
 
 
 def code_line(c, T, x, y, line, tint=None):

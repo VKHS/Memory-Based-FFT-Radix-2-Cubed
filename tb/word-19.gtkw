@@ -1,0 +1,165 @@
+[dumpfile] "build/fft64.vcd"
+[timestart] 625000
+[size] 1500 1050
+[pos] 0 0
+*-15.600000 635000
+[sst_expanded] 0
+[signals_width] 300
+@200
+-
+-flow graph
+@2022
+^1 tb/words.txt
++{x[19]} tb_fft64.flow_x19[45:0]
+@2022
+^1 tb/words.txt
++{A[19]} tb_fft64.flow_A19[45:0]
+@2022
+^1 tb/words.txt
++{B[19]} tb_fft64.flow_B19[45:0]
+@2022
+^1 tb/words.txt
++{C[19]} tb_fft64.flow_C19[45:0]
+@2022
+^1 tb/words.txt
++{y[19]} tb_fft64.flow_y19[45:0]
+@200
+-
+-pipeline
+@2022
+^1 tb/words.txt
++{x} tb_fft64.r8_pipeline.x[45:0]
+@28
++{stage_1 work} tb_fft64.r8_pipeline.stage_1.work
+@2022
+^1 tb/words.txt
++{stage_1 y[2]} tb_fft64.pipe_y2[45:0]
+@2022
+^1 tb/words.txt
++{stage_1 gate[2] place[0]} tb_fft64.r8_pipeline.stage_1.gate[2].hold.belt.\place[0][45:0]
+@2022
+^1 tb/words.txt
++{stage_1 gate[2] place[1]} tb_fft64.r8_pipeline.stage_1.gate[2].hold.belt.\place[1][45:0]
+@2022
+^1 tb/words.txt
++{stage_1 gate[2] place[2]} tb_fft64.r8_pipeline.stage_1.gate[2].hold.belt.\place[2][45:0]
+@2022
+^1 tb/words.txt
++{stage_1 gate[2] place[3]} tb_fft64.r8_pipeline.stage_1.gate[2].hold.belt.\place[3][45:0]
+@2022
+^1 tb/words.txt
++{stage_1 gate[2] place[4]} tb_fft64.r8_pipeline.stage_1.gate[2].hold.belt.\place[4][45:0]
+@2022
+^1 tb/words.txt
++{stage_1 gate[2] place[5]} tb_fft64.r8_pipeline.stage_1.gate[2].hold.belt.\place[5][45:0]
+@2022
+^1 tb/words.txt
++{stage_1 gate[2] place[6]} tb_fft64.r8_pipeline.stage_1.gate[2].hold.belt.\place[6][45:0]
+@2022
+^1 tb/words.txt
++{stage_1 gate[2] place[7]} tb_fft64.r8_pipeline.stage_1.gate[2].hold.belt.\place[7][45:0]
+@2022
+^1 tb/words.txt
++{stage_1 gate[1] place[0]} tb_fft64.r8_pipeline.stage_1.gate[1].hold.belt.\place[0][45:0]
+@2022
+^1 tb/words.txt
++{stage_1 gate[1] place[1]} tb_fft64.r8_pipeline.stage_1.gate[1].hold.belt.\place[1][45:0]
+@2022
+^1 tb/words.txt
++{stage_1 gate[1] place[2]} tb_fft64.r8_pipeline.stage_1.gate[1].hold.belt.\place[2][45:0]
+@2022
+^1 tb/words.txt
++{stage_1 gate[1] place[3]} tb_fft64.r8_pipeline.stage_1.gate[1].hold.belt.\place[3][45:0]
+@2022
+^1 tb/words.txt
++{stage_1 gate[1] place[4]} tb_fft64.r8_pipeline.stage_1.gate[1].hold.belt.\place[4][45:0]
+@2022
+^1 tb/words.txt
++{stage_1 gate[1] place[5]} tb_fft64.r8_pipeline.stage_1.gate[1].hold.belt.\place[5][45:0]
+@2022
+^1 tb/words.txt
++{stage_1 gate[1] place[6]} tb_fft64.r8_pipeline.stage_1.gate[1].hold.belt.\place[6][45:0]
+@2022
+^1 tb/words.txt
++{stage_1 gate[1] place[7]} tb_fft64.r8_pipeline.stage_1.gate[1].hold.belt.\place[7][45:0]
+@2022
+^1 tb/words.txt
++{C} tb_fft64.r8_pipeline.C[45:0]
+@2022
+^1 tb/words.txt
++{stage_2 gate[7] place[0]} tb_fft64.r8_pipeline.stage_2.gate[7].hold.belt.\place[0][45:0]
+@2022
+^1 tb/words.txt
++{stage_2 gate[6] place[0]} tb_fft64.r8_pipeline.stage_2.gate[6].hold.belt.\place[0][45:0]
+@2022
+^1 tb/words.txt
++{stage_2 gate[5] place[0]} tb_fft64.r8_pipeline.stage_2.gate[5].hold.belt.\place[0][45:0]
+@2022
+^1 tb/words.txt
++{stage_2 gate[4] place[0]} tb_fft64.r8_pipeline.stage_2.gate[4].hold.belt.\place[0][45:0]
+@28
++{stage_2 work} tb_fft64.r8_pipeline.stage_2.work
+@2022
+^1 tb/words.txt
++{stage_2 y[3]} tb_fft64.pipe_y3[45:0]
+@2022
+^1 tb/words.txt
++{stage_2 gate[3] place[0]} tb_fft64.r8_pipeline.stage_2.gate[3].hold.belt.\place[0][45:0]
+@2022
+^1 tb/words.txt
++{stage_2 gate[2] place[0]} tb_fft64.r8_pipeline.stage_2.gate[2].hold.belt.\place[0][45:0]
+@2022
+^1 tb/words.txt
++{stage_2 gate[1] place[0]} tb_fft64.r8_pipeline.stage_2.gate[1].hold.belt.\place[0][45:0]
+@2022
+^1 tb/words.txt
++{out} tb_fft64.r8_pipeline.out[45:0]
+@200
+-
+-memory-based
+@2022
+^1 tb/words.txt
++{first} tb_fft64.r8_memory.first[45:0]
+@28
++{run} tb_fft64.r8_memory.run
+@28
++{stage} tb_fft64.r8_memory.stage
+@2022
+^1 tb/words.txt
++{x[2]} tb_fft64.memory_x2[45:0]
+@2022
+^1 tb/words.txt
++{C[2]} tb_fft64.memory_C2[45:0]
+@2022
+^1 tb/words.txt
++{memory[5] word[0]} tb_fft64.r8_memory.memory[5].ram.\word[0][45:0]
+@2022
+^1 tb/words.txt
++{memory[5] word[1]} tb_fft64.r8_memory.memory[5].ram.\word[1][45:0]
+@2022
+^1 tb/words.txt
++{memory[5] word[2]} tb_fft64.r8_memory.memory[5].ram.\word[2][45:0]
+@2022
+^1 tb/words.txt
++{memory[5] word[3]} tb_fft64.r8_memory.memory[5].ram.\word[3][45:0]
+@2022
+^1 tb/words.txt
++{memory[5] word[4]} tb_fft64.r8_memory.memory[5].ram.\word[4][45:0]
+@2022
+^1 tb/words.txt
++{memory[5] word[5]} tb_fft64.r8_memory.memory[5].ram.\word[5][45:0]
+@2022
+^1 tb/words.txt
++{memory[5] word[6]} tb_fft64.r8_memory.memory[5].ram.\word[6][45:0]
+@2022
+^1 tb/words.txt
++{memory[5] word[7]} tb_fft64.r8_memory.memory[5].ram.\word[7][45:0]
+@2022
+^1 tb/words.txt
++{x[3]} tb_fft64.memory_x3[45:0]
+@2022
+^1 tb/words.txt
++{C[3]} tb_fft64.memory_C3[45:0]
+@2022
+^1 tb/words.txt
++{out} tb_fft64.r8_memory.out[45:0]

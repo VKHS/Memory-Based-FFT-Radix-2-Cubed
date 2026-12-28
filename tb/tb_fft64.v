@@ -55,18 +55,27 @@ module tb_fft64;
     checker64 #(.NAME("radix 2^3  memory, 1 word   "), .P(1),  .RADIX(2), .GAPS(GAPS)) c7 (clk, rst_n, v[4], r[4], s[4], ov[4], o[4], done[7], good[7]);
 
 `ifdef WAVE
-    // make wave: the signals of the radix-8 machines and the places of word 19, see section 6.3 of the README
+    // make wave: the radix-8 machines and all signals that hold word 19, see Figure 28 of the README.
+    // A word of a net array has no name of its own in the waveform file, so it gets one here.
+    wire [2*WL-1:0] flow_x19 = r8_flow.x[19], flow_A19 = r8_flow.A[19], flow_B19 = r8_flow.B[19];
+    wire [2*WL-1:0] flow_C19 = r8_flow.C[19], flow_y19 = r8_flow.y[19];
+    wire [2*WL-1:0] pipe_y2 = r8_pipeline.stage_1.y[2], pipe_y3 = r8_pipeline.stage_2.y[3];
+    wire [2*WL-1:0] memory_x2 = r8_memory.x[2], memory_C2 = r8_memory.C[2];
+    wire [2*WL-1:0] memory_x3 = r8_memory.x[3], memory_C3 = r8_memory.C[3];
     integer w;
     initial begin
         $dumpfile("build/fft64.vcd");
-        $dumpvars(1, r8_flow, r8_pipeline, r8_pipeline.stage_1, r8_pipeline.stage_2, r8_memory);
-        $dumpvars(0, r8_flow.x[19], r8_flow.A[19], r8_flow.C[19], r8_flow.y[19]);
-        $dumpvars(0, r8_pipeline.stage_1.y[2], r8_pipeline.stage_2.old[4]);
-        for (w = 0; w < 8; w = w + 1)
+        $dumpvars(1, r8_flow, r8_pipeline, r8_pipeline.stage_1, r8_pipeline.stage_2, r8_memory, r8_memory.memory[5].ram);
+        $dumpvars(0, flow_x19, flow_A19, flow_B19, flow_C19, flow_y19, pipe_y2, pipe_y3);
+        $dumpvars(0, memory_x2, memory_C2, memory_x3, memory_C3);
+        for (w = 0; w < 8; w = w + 1) begin
             $dumpvars(0, r8_pipeline.stage_1.gate[2].hold.belt.place[w], r8_pipeline.stage_1.gate[1].hold.belt.place[w]);
+            $dumpvars(0, r8_memory.memory[5].ram.word[w]);
+        end
         $dumpvars(0, r8_pipeline.stage_2.gate[7].hold.belt.place[0], r8_pipeline.stage_2.gate[6].hold.belt.place[0]);
         $dumpvars(0, r8_pipeline.stage_2.gate[5].hold.belt.place[0], r8_pipeline.stage_2.gate[4].hold.belt.place[0]);
-        $dumpvars(0, r8_memory.A[2], r8_memory.x[3], r8_memory.memory[5].ram.word[2]);
+        $dumpvars(0, r8_pipeline.stage_2.gate[3].hold.belt.place[0], r8_pipeline.stage_2.gate[2].hold.belt.place[0]);
+        $dumpvars(0, r8_pipeline.stage_2.gate[1].hold.belt.place[0]);
     end
 `endif
 

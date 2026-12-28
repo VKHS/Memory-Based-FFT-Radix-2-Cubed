@@ -38,6 +38,7 @@ GRAPHICS = {                             # file name: module, and the function i
     "25-comparison": "fig_compare",
     "26-verilog-three-machines": "fig_code",
     "27-verilog-radix-2-3": "fig_code23",
+    "28-verilog-waveforms": "fig_waves",
     "film-01-fft": "film_fft",
     "film-02-r8sdf": "film_sdf:draw_r8",
     "film-03-r8mdc": "film_mdc",

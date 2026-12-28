@@ -1,5 +1,5 @@
 # make sim        all Verilog machines on the same samples, bit by bit (Icarus Verilog)
-# make wave       the same, and build/fft64.vcd for a waveform viewer
+# make wave       the same, and build/fft64.vcd for a waveform viewer: gtkwave tb/word-19.gtkw
 # make lint       strict check of the Verilog code (Verilator)
 # make synth      resources of every machine, tb/synthesis.csv (Yosys, a few minutes)
 # make vectors    tb/samples.hex and tb/results.hex

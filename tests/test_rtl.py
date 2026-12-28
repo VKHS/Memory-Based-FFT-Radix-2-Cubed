@@ -11,8 +11,9 @@ import numpy as np
 import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, ROOT)
+sys.path[:0] = [ROOT, os.path.join(ROOT, "tb")]
 
+import waves
 from models import fixed_point as fx
 from models.costs import designs
 from models.flowgraph import bitrev
@@ -33,12 +34,12 @@ def sources():
     return [os.path.join(ROOT, f) for f in read("tb", "files.f").split()]
 
 
-def simulate(tmp_path, top, files, **params):
+def simulate(tmp_path, top, files, *options, **params):
     """Compile with Icarus Verilog, run in a folder of its own and return what the testbench prints."""
     os.makedirs(tmp_path / "tb", exist_ok=True)
     for name in ("samples.hex", "results.hex"):
         shutil.copy(os.path.join(ROOT, "tb", name), tmp_path / "tb" / name)
-    done = subprocess.run(["iverilog", "-g2005", "-Wall", *[f"-P{top}.{k}={v}" for k, v in params.items()], "-s", top, "-o", "sim.vvp", *files],
+    done = subprocess.run(["iverilog", "-g2005", "-Wall", *options, *[f"-P{top}.{k}={v}" for k, v in params.items()], "-s", top, "-o", "sim.vvp", *files],
                           cwd=tmp_path, capture_output=True, text=True)
     assert done.returncode == 0 and not done.stderr, done.stderr
     return subprocess.run(["vvp", "-n", "sim.vvp"], cwd=tmp_path, capture_output=True, text=True, check=True).stdout
@@ -224,8 +225,30 @@ def test_memory_words(log, name, element, P):
 
 
 @icarus
+def test_waveforms(tmp_path):
+    """Figure 28 and the files for GTKWave come from the simulation. Word 19 is a column, a staircase and a bar."""
+    os.makedirs(tmp_path / "build")
+    simulate(tmp_path, "tb_fft64", sources(), "-DWAVE")
+    vcd = waves.read_vcd(tmp_path / "build" / "fft64.vcd")
+    table = waves.table(vcd)
+    assert read("tb", "word-19.csv").splitlines() == [",".join(map(str, row)) for row in table]
+    assert read("tb", "word-19.gtkw").splitlines() == waves.viewer(vcd)
+    assert read("tb", "words.txt").splitlines() == waves.names()
+
+    held = lambda machine, *kinds: [(signal, first, last, word) for m, signal, first, last, transform, word, line in table[1:]
+                                    if (m, transform, line) == (machine, 0, 19) and word in kinds]
+    assert [(first, last) for _, first, last, _ in held("flow graph", *"xACX")] == [(0, 0)] * 5
+    steps = [row for row in held("pipeline", "A", "C") if "place" in row[0]]
+    assert [(first, last) for _, first, last, _ in steps] == [(t, t) for t in range(60, 80)]
+    assert "gate[4]" in steps[-1][0] and held("pipeline", "A")[0][:2] == ("stage_1.y[2]", 59) and held("pipeline", "X")[-1][:2] == ("out", 82)
+    bar = [row[1:] for row in held("memory-based", *"xACX") if row[0] == "memory[5].ram.word[2]"]
+    assert bar == [(20, 67, "x"), (68, 74, "C"), (75, 99, "X")]
+    assert vcd["r8_memory.run"].index("1") == 64                # clock t ends at 45 + 10 t ns
+
+
+@icarus
 def test_word_19(log):
-    """The table in section 6.3."""
+    """The same word in the registers of tb_registers.v."""
     block = 0
     r8 = [words(row[1], 63) for row in log["r8sdf"][:2 * N]]
     for t in range(60, 68):                                    # gate[2], then gate[1] of stage 1, oldest word first
@@ -273,7 +296,7 @@ def test_code_in_the_figures():
 def test_code_in_the_readme():
     """The text below Figure 26 is the code of the files."""
     text = read("README.md").split("<summary>The five parts as text</summary>")[1].split("</details>")[0]
-    pieces = re.findall(r"^// (?:flow graph|pipeline|memory-based): .*?(\S+\.v)\n(.*?)(?=^\n|^```)", text, re.M | re.S)
+    pieces = re.findall(r"^// (?:flow graph|pipeline|memory-based), (\S+\.v): .*?\n(.*?)(?=^\n|^```)", text, re.M | re.S)
     assert len(pieces) == 15
     for name, code in pieces:
         inside(code, read("rtl", *name.split("/")))

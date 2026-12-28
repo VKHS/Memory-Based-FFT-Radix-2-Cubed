@@ -27,7 +27,7 @@ Abdolvahab Khalili Sadaghiani · [ORCID 0000-0003-4870-2768](https://orcid.org/0
 
 **The interim results have graphics of their own.** [Sections 3.2 to 3.5](#interim) show how they are stored and recalled when the pipeline becomes a memory-based processor. [Film 7](#film-7), [Film 9](#film-9) and [Figure 23](#figure-23) show what happens to them when radix 8 becomes radix 2³.
 
-**The machines are here in Verilog too.** [Section 6](#part-6) puts the crucial lines of the flow graph, the pipeline and the memory-based processor side by side and shows what changes from radix 8 to radix 2³.
+**The machines are here in Verilog too.** [Section 6](#part-6) puts the crucial lines of the flow graph, the pipeline and the memory-based processor side by side and shows what changes from radix 8 to radix 2³. [Figure 28](#figure-28) follows one word through the waveforms of all three.
 
 **The colours follow one system.**
 
@@ -656,15 +656,15 @@ Five parts of the code decide what kind of machine it is. They have the numbers 
 
 ```verilog
 // [1] Where an interim result waits
-// flow graph: on a wire                                                    radix8/fft64_r8_flow_graph.v
+// flow graph, radix8/fft64_r8_flow_graph.v: on a wire
 wire [CW-1:0] C [0:63];
 
-// pipeline: in a belt: every word moves                                    parts/delay.v
+// pipeline, parts/delay.v: in a belt: every word moves
 place[0] <= in;
 for (i = 1; i < D; i = i + 1)
     place[i] <= place[i-1];
 
-// memory-based: at an address: the word rests                              parts/bank.v
+// memory-based, parts/bank.v: at an address: the word rests
 assign q = word[ra];
 always @(posedge clk)
     if (we) word[wa] <= d;
@@ -672,17 +672,17 @@ always @(posedge clk)
 
 ```verilog
 // [2] How the eight words of a butterfly meet
-// flow graph: by the wiring: 8 lines apart                                 radix8/fft64_r8_flow_graph.v
+// flow graph, radix8/fft64_r8_flow_graph.v: by the wiring: 8 lines apart
 butterfly8 #(.WL(WL)) stage_1 (
     .x0(x[b]),    .x1(x[8+b]),
     .x2(x[16+b]), .x3(x[24+b]), ...
 
-// pipeline: by waiting: seven old words and a new one                      radix8/r8_stage.v
+// pipeline, radix8/r8_stage.v: by waiting: seven old words and a new one
 butterfly8 #(.WL(WL)) bf (
     .x0(old[1]), .x1(old[2]), ...
     .x6(old[7]), .x7(in),
 
-// memory-based: by addresses: one word from each bank                      radix8/fft64_r8_memory.v
+// memory-based, radix8/fft64_r8_memory.v: by addresses: one word from each bank
 wire [2:0] leg = j[2:0] - b;
 wire [2:0] row = !run ? n[5:3] :
                  stage ? b : leg;
@@ -690,49 +690,49 @@ wire [2:0] row = !run ? n[5:3] :
 
 ```verilog
 // [3] How many butterflies there are
-// flow graph: 16, all in the same clock                                    radix8/fft64_r8_flow_graph.v
+// flow graph, radix8/fft64_r8_flow_graph.v: 16, all in the same clock
 for (b = 0; b < 8; b = b + 1) ...
     butterfly8 #(.WL(WL)) stage_1 ( ...
     butterfly8 #(.WL(WL)) stage_2 ( ...
 
-// pipeline: 2, each works in one of eight clocks                           radix8/r8_stage.v
+// pipeline, radix8/r8_stage.v: 2, each works in one of eight clocks
 wire work = (digit == 3'd7);
 assign out = work ? y[0] : old[1];
 
-// memory-based: 1, it works in every clock                                 radix8/fft64_r8_memory.v
+// memory-based, radix8/fft64_r8_memory.v: 1, it works in every clock
 butterfly8 #(.WL(WL)) the_only_one (
     .x0(x[0]), .x1(x[1]), .x2(x[2]), ...
 ```
 
 ```verilog
 // [4] Where the twiddle factor comes from
-// flow graph: 48 multipliers, constant exponents                           radix8/fft64_r8_flow_graph.v
+// flow graph, radix8/fft64_r8_flow_graph.v: 48 multipliers, constant exponents
 localparam integer K0 = a / 8;
 localparam integer N0 = a % 8;
 localparam integer E  = K0 * N0;
 
-// pipeline: 1 multiplier, the clock gives the exponent                     radix8/fft64_r8_pipeline.v
+// pipeline, radix8/fft64_r8_pipeline.v: 1 multiplier, the clock gives the exponent
 wire [5:0] a  = t - 6'd56;
 wire [2:0] k0 = a[5:3];
 wire [2:0] n0 = a[2:0];
 wire [5:0] e  = k0 * n0;
 
-// memory-based: 7 multipliers, the butterfly number gives it               radix8/fft64_r8_memory.v
+// memory-based, radix8/fft64_r8_memory.v: 7 multipliers, the butterfly number gives it
 wire [2:0] k0 = m[2:0];
 wire [5:0] e  = stage ? 6'd0 : b * k0;
 ```
 
 ```verilog
 // [5] What one more register changes
-// flow graph: nothing else                                                 radix8/fft64_r8_flow_graph.v
+// flow graph, radix8/fft64_r8_flow_graph.v: nothing else
 delay #(.W(CW), .D(PIPE)) pipe ( ...
     .in(B[a]), .out(C[a]));
 
-// pipeline: the clock of stage 2 runs behind                               radix8/fft64_r8_pipeline.v
+// pipeline, radix8/fft64_r8_pipeline.v: the clock of stage 2 runs behind
 wire [5:0] t2 = t - LATE;
 ... .digit(t2[2:0]), .in(C), ...
 
-// memory-based: stage 2 starts later                                       radix8/fft64_r8_memory.v
+// memory-based, radix8/fft64_r8_memory.v: stage 2 starts later
 localparam [3:0] LAST = 4'd7 + PIPE[3:0];
 ... else if (c != LAST) begin
     c <= c + 4'd1;
@@ -755,17 +755,27 @@ The smallest processor, [`fft64_r23_memory_1`](rtl/radix2_3/fft64_r23_memory_1.v
 
 ### 6.3 Word 19 in the simulation
 
-These are the signals to look at in a waveform viewer. `make wave` writes them to `build/fft64.vcd`; the three machines have the names `r8_flow`, `r8_pipeline` and `r8_memory` in the testbench. The clock is counted from the first sample, with `PIPE = 0`: clock $`t`$ ends with the rising edge at $`45+10\,t`$ ns.
+Follow one word through the three machines: it comes in as the sample $`x[19]`$, becomes the interim result $`A[2,3]`$ and leaves as the result $`X[26]`$. In the waveforms the three scenarios have three shapes.
 
-| | Flow graph | Pipeline (R8SDF) | Memory-based (radix 8) |
-|---|---|---|---|
-| $`x[19]`$ comes in | clock 0, `x[19]` | clock 19, `x` | clock 19, `first`; stored in `memory[5].ram.word[2]` |
-| stage 1 makes $`A[2,3]`$ | clock 0, `A[19]` | clock 59, `stage_1.y[2]` | clock 67, `A[2]` |
-| it waits | on the wire `C[19]` | clocks 60 to 75 in `stage_1.gate[2].hold` and `stage_1.gate[1].hold`, clocks 76 to 79 in `stage_2.gate[7].hold` to `stage_2.gate[4].hold` | clocks 68 to 74 in `memory[5].ram.word[2]` |
-| stage 2 takes it | clock 0 | clock 79, `stage_2.old[4]` | clock 74, `x[3]` |
-| $`X[26]`$ leaves | clock 0, `out`, line 19 | clock 82, `out` | clock 99, `out` |
+<a id="figure-28"></a>
 
-The memory-based processor loads 64 samples before it starts, so its clock 3 of Film 6 is clock 67 here.
+<img src="figures/28-verilog-waveforms.svg" width="960" height="900" alt="Waveforms of the radix-8 machines. In the flow graph word 19 is a column in clock 0. In the pipeline it is a staircase from clock 59 to clock 82. In the memory-based processor it is a bar: one address holds the sample, then the interim result, then the result.">
+
+**Figure 28.** Word 19 in the waveforms of the simulation, with `PIPE = 0`. The number in a cell is the line of the word. The round numbers are the crucial parts of section 6.1.
+
+- **A column.** In the flow graph all signals hold the word in the same clock, from `x[19]` to `y[19]`.
+- **A staircase.** In the pipeline butterfly 1 makes the interim result in clock 59. Then one register after the other holds it, until butterfly 2 takes it from `gate[4]` in clock 79.
+- **A bar.** In the memory-based processor the butterfly makes it in clock 67, and row 2 of bank 5 holds it from clock 68 to clock 74. The same place holds the sample before and the result afterwards. This machine loads 64 samples first, so clock 3 of [Film 6](#film-6) is clock 67 here.
+
+The same picture opens in a waveform viewer:
+
+```bash
+sudo apt install iverilog gtkwave
+make wave                       # simulates and writes build/fft64.vcd
+gtkwave tb/word-19.gtkw         # opens it with the signals of Figure 28
+```
+
+GTKWave then shows the name of every word in place of its value, and word 19 in blue. The names are the lines of the flow graph: `A[19]` is $`A[2,3]`$, and `C[19]` is the same word behind its twiddle factor. In any other viewer, clock $`t`$ ends with the rising edge at $`45+10\,t`$ ns.
 
 ### 6.4 What the synthesizer makes of them
 
@@ -822,9 +832,9 @@ make lint synth                 # strict check and resources, need Verilator and
 |---|---|
 | [`models/`](models) | the flow graphs, the pipelines (R8SDF, R8MDC, R2³SDF, R2³MDC) and the memory-based processors, simulated clock by clock; [`fixed_point.py`](models/fixed_point.py) is the bit-exact reference for the Verilog |
 | [`rtl/`](rtl) | the machines in Verilog: [`radix8/`](rtl/radix8), [`radix2_3/`](rtl/radix2_3) and the [`parts/`](rtl/parts) that they share |
-| [`tb/`](tb) | the testbenches, the test vectors and the synthesis script with its results |
+| [`tb/`](tb) | the testbenches, the test vectors, the signal list for GTKWave and the synthesis script with its results |
 | [`traces/`](traces) | complete tables for $`N=64`$: every word, address, bank, slot and twiddle exponent at every clock, for eight machines |
-| [`figures/`](figures) | the 27 figures and the 11 films; every one is an SVG file that also works on slides and web pages |
+| [`figures/`](figures) | the 28 figures and the 11 films; every one is an SVG file that also works on slides and web pages |
 | [`clock-by-clock.html`](clock-by-clock.html) | all films on one page, with buttons to stop and to go one clock forward or back |
 | [`drawing/`](drawing) | the scripts that draw the figures and films from the models; the typeface is IBM Plex (SIL Open Font License) |
 | [`tests/`](tests) | flow graphs for $`N=8`$ to 4096, pipelines for 64 to 4096, and memory-based processors for all powers of two from 8 to 4096 with 1, 2, 4 and 8 words per clock; the place of every word in the films and the waiting time of every interim result; the Verilog machines, if Icarus Verilog is installed |

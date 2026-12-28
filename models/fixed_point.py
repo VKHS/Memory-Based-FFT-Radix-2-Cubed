@@ -94,7 +94,7 @@ def samples():
     tones = 20000 * np.exp(2j * np.pi * 11 * n / N) + 12000 * np.exp(2j * np.pi * (38 * n / N + 0.15))
     noise = [[(int(a), int(b)) for a, b in rng.integers(low, top + 1, (N, 2))] for _ in range(3)]
     corner = [(top if math.cos(a) >= 0 else low, top if math.sin(a) >= 0 else low) for a in 2 * np.pi * (8 * n / N) + 0.785]
-    return [noise[0], pack(tones), noise[1], noise[2],
+    return [noise[0], noise[1], pack(tones), noise[2],
             [(low, low)] * N,                                  # everything in X[0]
             corner,                                            # largest words that can meet in one result
             [(top, low) if k % 2 else (low, top) for k in n],  # everything in X[32]
