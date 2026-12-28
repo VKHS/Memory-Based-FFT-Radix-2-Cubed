@@ -247,9 +247,12 @@ def test_files():
     """Every graphic is in the README, every image of the README exists, and all of them are light."""
     with open(os.path.join(ROOT, "README.md"), encoding="utf-8") as fh:
         text = fh.read()
-    used = re.findall(r'src="figures/([^"]+)\.svg"', text)
-    assert sorted(used) == sorted(build.GRAPHICS) and len(set(used)) == len(used)
-    assert all(os.path.exists(os.path.join(ROOT, "figures", f"{name}.svg")) for name in used)
+    images = re.findall(r'<img src="figures/([^"]+)\.svg" width="(\d+)" height="(\d+)" alt="[^"]+">', text)
+    used = [name for name, _, _ in images]
+    assert sorted(used) == sorted(build.GRAPHICS) and len(set(used)) == len(used) == text.count("<img ")
+    for name, width, height in images:                         # the page keeps the right place free while a graphic loads
+        with open(os.path.join(ROOT, "figures", f"{name}.svg"), encoding="utf-8") as fh:
+            assert f'viewBox="0 0 {width} {height}"' in fh.read(4000)
     assert not re.search(r"prefers-color-scheme", text)
     with open(os.path.join(ROOT, "clock-by-clock.html"), encoding="utf-8") as fh:
         page = fh.read()

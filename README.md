@@ -4,7 +4,7 @@
 
 Abdolvahab Khalili Sadaghiani · [ORCID 0000-0003-4870-2768](https://orcid.org/0000-0003-4870-2768) · [MIT License](LICENSE)
 
-<img src="figures/01-overview.svg" width="100%" alt="Six machines in two rows and three columns. Rows: radix 8 and radix 2 cubed. Columns: flow graph, pipeline, memory-based processor, each with its number of adders, multipliers and clocks for N = 64.">
+<img src="figures/01-overview.svg" width="960" height="596" alt="Six machines in two rows and three columns. Rows: radix 8 and radix 2 cubed. Columns: flow graph, pipeline, memory-based processor, each with its number of adders, multipliers and clocks for N = 64.">
 
 **Figure 1.** One transform, six machines. Every row starts with the flow graph, where each butterfly is a unit of its own. Folding it once gives the pipeline, with one unit per stage. Folding it again gives the memory-based processor, with one unit for all stages. The second row repeats the three steps after the radix-8 butterfly has been opened into three radix-2 levels.
 
@@ -69,7 +69,7 @@ X[k_0+8k_1]=\underbrace{\sum_{n_0=0}^{7}W_8^{\,n_0k_1}}_{\text{stage 2}}\;\under
 
 So the transform has three steps: eight 8-point DFTs, 64 twiddle factors, and eight 8-point DFTs again.
 
-<img src="figures/02-index-map.svg" width="100%" alt="Three 8 by 8 tables: the input indices, the twiddle exponents n0 k0 and the output indices. Below, the magnitudes of a tone at k = 11 after each stage: 64 words of 1, 8 words of 8, one word of 64.">
+<img src="figures/02-index-map.svg" width="960" height="664" alt="Three 8 by 8 tables: the input indices, the twiddle exponents n0 k0 and the output indices. Below, the magnitudes of a tone at k = 11 after each stage: 64 words of 1, 8 words of 8, one word of 64.">
 
 **Figure 2.** The three tables are the same 64 words of memory at three moments.
 
@@ -80,7 +80,7 @@ So the transform has three steps: eight 8-point DFTs, 64 twiddle factors, and ei
 
 <a id="film-1"></a>
 
-<img src="figures/film-01-fft.svg" width="100%" alt="Film: 64 complex numbers as hands of small dials. Butterflies work down the columns, twiddle factors turn the hands, butterflies work along the rows, and two hands are left.">
+<img src="figures/film-01-fft.svg" width="960" height="560" alt="Film: 64 complex numbers as hands of small dials. Butterflies work down the columns, twiddle factors turn the hands, butterflies work along the rows, and two hands are left.">
 
 **Film 1.** The transform with its values, step by step. The input is the sum of two tones, one at $`k=11`$ and a weaker one at $`k=38`$. Each dial is one complex word. Its hand shows the phase, and the size compared with the largest word of the same moment.
 
@@ -90,7 +90,7 @@ So the transform has three steps: eight 8-point DFTs, 64 twiddle factors, and ei
 
 ### 1.2 The radix-8 butterfly
 
-<img src="figures/03-radix-8-butterfly.svg" width="100%" alt="The radix-8 butterfly as a comb with eight dots, its signal flow graph with three radix-2 levels, and the eight powers of W8 on the unit circle.">
+<img src="figures/03-radix-8-butterfly.svg" width="960" height="452" alt="The radix-8 butterfly as a comb with eight dots, its signal flow graph with three radix-2 levels, and the eight powers of W8 on the unit circle.">
 
 **Figure 3.** The 8-point DFT used in both stages is the *radix-8 butterfly* [2].
 
@@ -100,7 +100,7 @@ So the transform has three steps: eight 8-point DFTs, 64 twiddle factors, and ei
 
 ### 1.3 The flow graph
 
-<img src="figures/04-radix-8-flow-graph.svg" width="100%" alt="The complete 64-point radix-8 flow graph: 64 horizontal lines, eight butterflies with legs eight lines apart, a column with the twiddle exponents, and eight butterflies on neighbouring lines.">
+<img src="figures/04-radix-8-flow-graph.svg" width="960" height="990" alt="The complete 64-point radix-8 flow graph: 64 horizontal lines, eight butterflies with legs eight lines apart, a column with the twiddle exponents, and eight butterflies on neighbouring lines.">
 
 **Figure 4.** The complete radix-8 FFT for $`N=64`$. Three things in this graph decide what the hardware will look like:
 
@@ -120,7 +120,7 @@ For any $`N=8^{\nu}`$ there are $`\nu\,`$ stages with $`N/8`$ butterflies each. 
 
 The eight butterflies of a stage do the same work on different words. If the words come one after the other, one butterfly can do the work of all eight, at eight different clocks. This is *folding*.
 
-<img src="figures/05-folding.svg" width="100%" alt="The sixteen butterflies as a table with two rows and eight columns, drawn for four machines. The number in each cell is the clock at which the butterfly runs.">
+<img src="figures/05-folding.svg" width="960" height="420" alt="The sixteen butterflies as a table with two rows and eight columns, drawn for four machines. The number in each cell is the clock at which the butterfly runs.">
 
 **Figure 5.** The 16 butterflies as a table, one row per stage. A frame is one piece of hardware, and the number in a cell is the clock at which this butterfly runs.
 
@@ -140,7 +140,7 @@ Let the word of line $`n`$ arrive at clock $`n`$. Lines become clocks, and the l
 
 The results go back into the delays from which the words came. This gives the pipeline its name: radix-8 *single-path delay feedback*, R8SDF. The type is described in [3], and [7] is a survey of all pipelined FFTs.
 
-<img src="figures/06-r8sdf-registers.svg" width="100%" alt="All 63 registers of the R8SDF pipeline at clock 59, when the first butterfly computes, and at clock 67, when the registers move their words one place to the right.">
+<img src="figures/06-r8sdf-registers.svg" width="960" height="486" alt="All 63 registers of the R8SDF pipeline at clock 59, when the first butterfly computes, and at clock 67, when the registers move their words one place to the right.">
 
 **Figure 6.** The complete R8SDF pipeline for $`N=64`$, drawn register by register. Words move from left to right.
 
@@ -153,7 +153,7 @@ The clock counter, which counts modulo 64, is the whole control. Written in octa
 
 <a id="film-2"></a>
 
-<img src="figures/film-02-r8sdf.svg" width="100%" alt="Film: words glide through seven arches of eight registers above butterfly 1 and seven single registers above butterfly 2, one register per clock.">
+<img src="figures/film-02-r8sdf.svg" width="960" height="432" alt="Film: words glide through seven arches of eight registers above butterfly 1 and seven single registers above butterfly 2, one register per clock.">
 
 **Film 2.** The R8SDF pipeline in a running stream. The clock counts modulo 64.
 
@@ -162,7 +162,7 @@ The clock counter, which counts modulo 64, is the whole control. Written in octa
 - **Clocks 56 to 63.** In each clock eight words of one colour stand at the eight gates, and butterfly 1 lights up. The numbers on its bar are the $`k_0`$ of the results. Result 0 leaves at once, the others go into the next arch.
 - **Follow the ring.** $`x[19]`$ waits for its seven partners, becomes $`A[2,3]`$, is multiplied by $`W_{64}^{6}`$ and leaves as $`X[26]`$, 63 clocks after it came in.
 
-<img src="figures/07-r8sdf-clocks.svg" width="100%" alt="Clock diagram of the R8SDF pipeline: 128 clocks with input, occupied registers, butterflies, twiddles and output, and the clocks 60 to 77 with every word written out.">
+<img src="figures/07-r8sdf-clocks.svg" width="960" height="560" alt="Clock diagram of the R8SDF pipeline: 128 clocks with input, occupied registers, butterflies, twiddles and output, and the clocks 60 to 77 with every word written out.">
 
 **Figure 7.** The same pipeline over time.
 
@@ -175,7 +175,7 @@ Figure 7 also shows the weakness of R8SDF: each butterfly works in only one cloc
 
 Now the words need a new order between the stages. Butterfly 1 delivers eight different $`k_0`$ in one clock, but butterfly 2 needs eight words with the same $`k_0`$. The commutator exchanges the two directions: lane $`k_0`$ is delayed by $`k_0`$ clocks, a switch turns by one lane per clock, and lane $`n_0`$ is delayed by $`7-n_0`$ clocks.
 
-<img src="figures/08-r8mdc.svg" width="100%" alt="The R8MDC pipeline with two butterflies, seven multipliers, two triangles of registers and a rotating switch, and four tables that show how the commutator transposes an 8 by 8 block of words.">
+<img src="figures/08-r8mdc.svg" width="960" height="574" alt="The R8MDC pipeline with two butterflies, seven multipliers, two triangles of registers and a rotating switch, and four tables that show how the commutator transposes an 8 by 8 block of words.">
 
 **Figure 8.** The R8MDC pipeline and its commutator.
 
@@ -186,7 +186,7 @@ Both butterflies now work in every clock and a transform enters every 8 clocks. 
 
 <a id="film-3"></a>
 
-<img src="figures/film-03-r8mdc.svg" width="100%" alt="Film: eight lanes of words pass butterfly 1, wait in a triangle of registers, change lanes in a switch, gather in columns of one colour and pass butterfly 2.">
+<img src="figures/film-03-r8mdc.svg" width="960" height="560" alt="Film: eight lanes of words pass butterfly 1, wait in a triangle of registers, change lanes in a switch, gather in columns of one colour and pass butterfly 2.">
 
 **Film 3.** The R8MDC pipeline. One transform is coloured. The empty circles belong to the transforms before and after it.
 
@@ -220,7 +220,7 @@ The delays cannot follow this fold. A delay makes every word wait for the same n
 
 The two folds are not limited to the FFT. For the discrete cosine transform there is a pipeline in [15] and a memory-based processor in [16], and [17] computes the rows and then the columns of a two-dimensional DCT on one engine.
 
-<img src="figures/09-memory-radix-8.svg" width="100%" alt="The memory-based radix-8 processor at clock 3: eight banks with their addresses, read rotator, radix-8 butterfly, seven multipliers, write rotator and the write-back path.">
+<img src="figures/09-memory-radix-8.svg" width="960" height="504" alt="The memory-based radix-8 processor at clock 3: eight banks with their addresses, read rotator, radix-8 butterfly, seven multipliers, write rotator and the write-back path.">
 
 **Figure 9.** The complete processor at clock 3 of stage 1. Every bank delivers one word, the eight framed ones. The read rotator puts them into the order of the slots $`m=0,\dots,7`$, that is, into the order of the butterfly's legs. The results are multiplied by $`W_{64}^{bm}`$, the write rotator turns them back, and they replace the eight words that were read. The colours in the memory show the progress: the words of butterflies 0, 1 and 2 already wait for stage 2.
 
@@ -230,9 +230,9 @@ The two folds are not limited to the FFT. For the discrete cosine transform ther
 
 The 64 words $`A[k_0,n_0]`$ are *interim results*: stage 1 has made them and stage 2 has not used them yet. Every machine must keep them for some time and find them again. Here lies the real difference between a pipeline and a memory-based processor. To see it, follow one of them, $`A[2,3]`$, the word 19.
 
-<img src="figures/10-three-ways-to-wait.svg" width="100%" alt="The way of the interim result A[2,3] in three machines. R8SDF: 20 registers in the clocks 60 to 79. R8MDC: 6 registers in the clocks 4 to 9. Memory: one place, address 19, in the clocks 4 to 10. Three tables give the waiting times of all 64 interim results.">
+<img src="figures/10-three-ways-to-wait.svg" width="960" height="842" alt="The way of the interim result A[2,3] in three machines. R8SDF: 20 registers in the clocks 60 to 79. R8MDC: 6 registers in the clocks 4 to 9. Memory: one place, address 19, in the clocks 4 to 10. Three tables give the waiting times of all 64 interim results.">
 
-**Figure 10.** One interim result, three ways to wait. The number in a circle is the clock at which the word stands there. The orange 6 is the exponent of its twiddle factor $`W_{64}^{6}`$.
+**Figure 10.** One interim result, three ways to wait. In (a) and (b) the number in a circle is the clock at which the word stands there, in (c) it is the address. The orange 6 is the exponent of its twiddle factor $`W_{64}^{6}`$.
 
 - **(a) R8SDF: the word moves.** Butterfly 1 makes $`A[2,3]`$ in clock 59. The word goes through 16 registers of stage 1 and 4 registers of stage 2, one in every clock. Butterfly 2 takes it in clock 79. The machine knows where the word is because it knows how far the word has moved.
 - **(b) R8MDC: the word moves less.** It waits 2 clocks on lane 2, changes to lane 3 in the switch and waits 4 clocks more.
@@ -243,7 +243,7 @@ A delay does not have to move its words. A shift register works like a conveyor 
 
 <a id="film-4"></a>
 
-<img src="figures/film-04-belt-and-shelf.svg" width="100%" alt="Film: above, eight words move through a shift register, one place per clock. Below, eight words rest in a memory while the address moves from place to place. Both give out the same word in every clock.">
+<img src="figures/film-04-belt-and-shelf.svg" width="960" height="508" alt="Film: above, eight words move through a shift register, one place per clock. Below, eight words rest in a memory while the address moves from place to place. Both give out the same word in every clock.">
 
 **Film 4.** One delay of eight words, built twice.
 
@@ -251,7 +251,7 @@ A delay does not have to move its words. A shift register works like a conveyor 
 - **The shelf.** The address points to one place per clock. The old word leaves, the new word takes its place, and the address goes on to the next place. The seven other words rest. One word is written per clock.
 - **The output is the same** in every clock. The belt remembers by moving, the shelf remembers by the address.
 
-<img src="figures/11-seven-delays-one-memory.svg" width="100%" alt="Stage 1 of the pipeline with seven shift registers, with seven small memories under one common address, and as one memory of 64 words. Words written per clock: 56, 7 and 0.">
+<img src="figures/11-seven-delays-one-memory.svg" width="960" height="532" alt="Stage 1 of the pipeline with seven shift registers, with seven small memories under one common address, and as one memory of 64 words. Words written per clock: 56, 7 and 0.">
 
 **Figure 11.** From the seven delays of stage 1 to one memory. The colour is $`k_0`$, the number is $`n_0`$.
 
@@ -276,7 +276,7 @@ A memory-based processor writes every word once when it is loaded and once in ev
 
 The butterfly takes eight words and returns eight words in every clock. A memory with one read port and one write port handles only one of each. Therefore the memory is split into eight banks, and the eight words of every butterfly must lie in eight different banks, in *every* stage.
 
-<img src="figures/12-bank-map.svg" width="100%" alt="Two maps from addresses to banks. With bank = a1 a stage-2 butterfly finds all its words in one bank. With bank = (a1 + a0) mod 8 every row and every column contains all eight banks. The third table shows the addresses inside the eight banks.">
+<img src="figures/12-bank-map.svg" width="960" height="510" alt="Two maps from addresses to banks. With bank = a1 a stage-2 butterfly finds all its words in one bank. With bank = (a1 + a0) mod 8 every row and every column contains all eight banks. The third table shows the addresses inside the eight banks.">
 
 **Figure 12.** Addresses are written as $`a=8a_1+a_0`$. A butterfly of stage 1 is a column of the table, a butterfly of stage 2 is a row.
 
@@ -298,7 +298,7 @@ First the interim results alone, from the clock in which stage 1 stores them to 
 
 <a id="film-5"></a>
 
-<img src="figures/film-05-stored-and-recalled.svg" width="100%" alt="Film: in the clocks 0 to 7 eight results of eight colours are stored per clock in eight different banks. In the clocks 8 to 15 one row of one colour is recalled per clock. A circle around every word grows while it waits.">
+<img src="figures/film-05-stored-and-recalled.svg" width="960" height="560" alt="Film: in the clocks 0 to 7 eight results of eight colours are stored per clock in eight different banks. In the clocks 8 to 15 one row of one colour is recalled per clock. A circle around every word grows while it waits.">
 
 **Film 5.** The 64 interim results are stored in one order and recalled in another.
 
@@ -312,7 +312,7 @@ Now the whole transform:
 
 <a id="film-6"></a>
 
-<img src="figures/film-06-memory-radix-8.svg" width="100%" alt="Film: 64 words rest in eight banks. In every clock eight of them pass the read rotator, the butterfly, the multipliers and the write rotator and return to their addresses.">
+<img src="figures/film-06-memory-radix-8.svg" width="960" height="560" alt="Film: 64 words rest in eight banks. In every clock eight of them pass the read rotator, the butterfly, the multipliers and the write rotator and return to their addresses.">
 
 **Film 6.** One transform in the memory-based processor.
 
@@ -320,7 +320,7 @@ Now the whole transform:
 - **The dials** show the values of the same 64 words, in the order of Figure 2. The input is that of Film 1. Stage 1 finishes one column per clock, stage 2 one row.
 - **Follow the ring.** In the pipelines word 19 travelled through the registers. Here it stays at address 19. It works twice: in clock 3 with the addresses $`3,11,\dots,59`$, and in clock 10 with the addresses 16 to 23.
 
-<img src="figures/13-memory-radix-8-clocks.svg" width="100%" alt="All sixteen clocks of the memory-based radix-8 processor: the address read from each bank, the rotation, the seven twiddle exponents, and five snapshots of the memory.">
+<img src="figures/13-memory-radix-8-clocks.svg" width="960" height="764" alt="All sixteen clocks of the memory-based radix-8 processor: the address read from each bank, the rotation, the seven twiddle exponents, and five snapshots of the memory.">
 
 **Figure 13.** The whole transform.
 
@@ -332,7 +332,7 @@ Now the whole transform:
 
 For $`N=8^{\nu}`$ the address has $`\nu\,`$ octal digits, and between any two passes all $`N\,`$ words are interim results.
 
-<img src="figures/14-three-passes.svg" width="100%" alt="The memory for N = 512 as a cube of 8 by 8 by 8 words. The word at address 157 meets partners along the first axis in pass 1, along the second in pass 2 and along the third in pass 3. A time line shows how long it rests between the passes.">
+<img src="figures/14-three-passes.svg" width="960" height="640" alt="The memory for N = 512 as a cube of 8 by 8 by 8 words. The word at address 157 meets partners along the first axis in pass 1, along the second in pass 2 and along the third in pass 3. A time line shows how long it rests between the passes.">
 
 **Figure 14.** The memory for $`N=512`$ as a cube of $`8\times 8\times 8`$ words, with one axis for each octal digit of the address. The colour is the bank. The example is the word at address $`157=(235)_8`$.
 
@@ -360,7 +360,7 @@ Radix 8 treats the butterfly as one closed block of 24 adders. Figure 3 showed w
 
 <a id="film-7"></a>
 
-<img src="figures/film-07-butterfly-opens.svg" width="100%" alt="Film: eight cards go into a closed radix-8 butterfly and come out as eight results. Then the block opens and the cards pass three levels. The cards contain one, two, four and eight of the inputs.">
+<img src="figures/film-07-butterfly-opens.svg" width="960" height="568" alt="Film: eight cards go into a closed radix-8 butterfly and come out as eight results. Then the block opens and the cards pass three levels. The cards contain one, two, four and eight of the inputs.">
 
 **Film 7.** The radix-8 butterfly, first closed and then open. A card is one word. Its eight fields are the eight inputs of the butterfly. A hand in a field means that this input is part of the word, and its angle is the factor of the input.
 
@@ -368,7 +368,7 @@ Radix 8 treats the butterfly as one closed block of 24 adders. Figure 3 showed w
 - **Open.** After level I every word contains two samples, after level II four, after level III all eight. The last cards are the results of the closed block.
 - **New interim results.** The words after level I and level II exist in the closed block too, but only inside one clock. In radix 2³ they are words of their own, and words can wait. Everything in this section follows from this.
 
-<img src="figures/15-one-tone.svg" width="100%" alt="A tone at k = 11 in the memory. Radix 8: 64, 8 and 1 words. Radix 2 cubed: 64, 32, 16, 8, 4, 2 and 1 words, one bit of k per level.">
+<img src="figures/15-one-tone.svg" width="960" height="432" alt="A tone at k = 11 in the memory. Radix 8: 64, 8 and 1 words. Radix 2 cubed: 64, 32, 16, 8, 4, 2 and 1 words, one bit of k per level.">
 
 **Figure 15.** The tone of Figure 2 in both algorithms. A radix-8 stage finds three bits of $`k\,`$ at once. A radix-2³ level finds one bit and halves the number of words that the tone occupies. After three levels both have reached the same point, in a different row, because radix 2³ writes the bits of $`k\,`$ in reversed order.
 
@@ -382,7 +382,7 @@ n_1=4p_1+2p_2+p_3,\qquad k_0=q_1+2q_2+4q_3 .
 
 Level I adds and subtracts the words with $`p_1=0`$ and $`p_1=1`$ and so produces the bit $`q_1`$. Level II turns $`p_2`$ into $`q_2`$, and level III turns $`p_3`$ into $`q_3`$.
 
-<img src="figures/16-moving-rotations.svg" width="100%" alt="The rule for moving a rotation behind a butterfly, the exponents of radix 2 and their new places in radix 2 cubed, and maps of all rotations on the 64 lines for both algorithms.">
+<img src="figures/16-moving-rotations.svg" width="960" height="744" alt="The rule for moving a rotation behind a butterfly, the exponents of radix 2 and their new places in radix 2 cubed, and maps of all rotations on the 64 lines for both algorithms.">
 
 **Figure 16.** From radix 2 to radix 2³.
 
@@ -405,7 +405,7 @@ This is the radix-2³ algorithm of He and Torkelson [5], the next member of the 
 
 ### 4.3 The flow graph
 
-<img src="figures/17-radix-2-3-flow-graph.svg" width="100%" alt="The complete 64-point radix-2 cubed flow graph with six levels of radix-2 butterflies, -j after level I, powers of W8 after level II and the full twiddle factors after level III.">
+<img src="figures/17-radix-2-3-flow-graph.svg" width="960" height="1000" alt="The complete 64-point radix-2 cubed flow graph with six levels of radix-2 butterflies, -j after level I, powers of W8 after level II and the full twiddle factors after level III.">
 
 **Figure 17.** The complete radix-2³ FFT on the same 64 lines as Figure 4. Every comb of the radix-8 graph has become twelve small combs of the same colour, four in each level. Compare the two graphs line by line:
 
@@ -419,7 +419,7 @@ For any $`N\,`$ the pattern repeats every three levels: $`-j`$, powers of $`W_8`
 
 Now fold the graph as in section 2. Every level gets one radix-2 butterfly and one delay as long as its leg distance.
 
-<img src="figures/18-r2-3sdf-registers.svg" width="100%" alt="All 63 registers of the R2 cubed SDF pipeline at the clocks 59 and 35: delays of 32, 16, 8, 4, 2 and 1 words, each with its own radix-2 butterfly.">
+<img src="figures/18-r2-3sdf-registers.svg" width="960" height="494" alt="All 63 registers of the R2 cubed SDF pipeline at the clocks 59 and 35: delays of 32, 16, 8, 4, 2 and 1 words, each with its own radix-2 butterfly.">
 
 **Figure 18.** The R2³SDF pipeline on the same scale as the R8SDF pipeline of Figure 6.
 
@@ -431,7 +431,7 @@ At clock $`59=(111\,011)_2`$ the levels I, II and III work at the same time. Thi
 
 <a id="film-8"></a>
 
-<img src="figures/film-08-r2-3sdf.svg" width="100%" alt="Film: words go around loops of 32, 16, 8, 4, 2 and 1 registers and meet their partners at the gates of six small butterflies. Below, the clocks in which each level computes.">
+<img src="figures/film-08-r2-3sdf.svg" width="960" height="664" alt="Film: words go around loops of 32, 16, 8, 4, 2 and 1 registers and meet their partners at the gates of six small butterflies. Below, the clocks in which each level computes.">
 
 **Film 8.** The R2³SDF pipeline with the same stream as in Film 2.
 
@@ -443,7 +443,7 @@ The two pipelines have the same registers but not the same butterflies. Put them
 
 <a id="film-9"></a>
 
-<img src="figures/film-09-same-clock.svg" width="100%" alt="Film: stage 1 of R8SDF above and the first three levels of R2 cubed SDF below, in the same stream. Eight coloured words meet in one clock above and in pairs in twelve small butterflies below. Two counters show the additions, 24 in both.">
+<img src="figures/film-09-same-clock.svg" width="960" height="684" alt="Film: stage 1 of R8SDF above and the first three levels of R2 cubed SDF below, in the same stream. Eight coloured words meet in one clock above and in pairs in twelve small butterflies below. Two counters show the additions, 24 in both.">
 
 **Film 9.** Stage 1 of R8SDF and the first three levels of R2³SDF on the same clock, with 56 registers each. Only the words $`x[3],x[11],\dots,x[59]`$ are coloured.
 
@@ -451,7 +451,7 @@ The two pipelines have the same registers but not the same butterflies. Put them
 - **Below, radix 2³.** The words meet in pairs. The first pair, $`x[3]`$ and $`x[35]`$, meets in clock 35, the last one in clock 107. No level ever makes more than 2 additions in one clock.
 - **The counters** end at the same number, 24.
 
-<img src="figures/19-tower-or-steps.svg" width="100%" alt="The eight words of one butterfly over 120 clocks. In R8SDF they meet at clock 59. In R2 cubed SDF they meet in pairs at the clocks 35, 43, 51, 59, 75, 83, 91 and 107, and the interim results between the levels wait 0 to 48 clocks. Below, the 24 additions as one tower and as steps.">
+<img src="figures/19-tower-or-steps.svg" width="960" height="812" alt="The eight words of one butterfly over 120 clocks. In R8SDF they meet at clock 59. In R2 cubed SDF they meet in pairs at the clocks 35, 43, 51, 59, 75, 83, 91 and 107, and the interim results between the levels wait 0 to 48 clocks. Below, the 24 additions as one tower and as steps.">
 
 **Figure 19.** The same eight words over time.
 
@@ -461,7 +461,7 @@ The two pipelines have the same registers but not the same butterflies. Put them
 
 What is true for one butterfly is true for all of them:
 
-<img src="figures/20-adders-at-work.svg" width="100%" alt="Bars for the adders of both pipelines over 64 clocks. Radix 8 uses 384 of 3072 possible additions, radix 2 cubed 384 of 768.">
+<img src="figures/20-adders-at-work.svg" width="960" height="534" alt="Bars for the adders of both pipelines over 64 clocks. Radix 8 uses 384 of 3072 possible additions, radix 2 cubed 384 of 768.">
 
 **Figure 20.** Why radix 2³ needs four times fewer adders. The solid area is the work, 384 complex additions per transform in both pipelines. Radix 8 needs all 24 adders of a stage in the same clock, when the three bits of its digit are 1 1 1. Radix 2³ does the additions of level I whenever the first bit is 1, at 1 0 0, 1 0 1, 1 1 0 and 1 1 1. The work spreads over half of all clocks, and 2 adders do what 8 did before.
 
@@ -473,7 +473,7 @@ The radix-2² member of this family, a 64-point R2²SDF pipeline without multipl
 
 The last step is to put the open butterfly into the memory-based processor.
 
-<img src="figures/21-memory-radix-2-3.svg" width="100%" alt="The memory-based radix-2 cubed processor at clock 3 with the open butterfly between the rotators, and the passes and clocks for N = 64 to 4096.">
+<img src="figures/21-memory-radix-2-3.svg" width="960" height="640" alt="The memory-based radix-2 cubed processor at clock 3 with the open butterfly between the rotators, and the passes and clocks for N = 64 to 4096.">
 
 **Figure 21.** The memory-based radix-2³ processor.
 
@@ -482,13 +482,13 @@ The last step is to put the open butterfly into the memory-based processor.
 
 <a id="film-10"></a>
 
-<img src="figures/film-10-memory-radix-2-3.svg" width="100%" alt="Film: the memory-based processor with the open butterfly. Eight words meet in pairs at the levels I, II and III in every clock.">
+<img src="figures/film-10-memory-radix-2-3.svg" width="960" height="560" alt="Film: the memory-based processor with the open butterfly. Eight words meet in pairs at the levels I, II and III in every clock.">
 
 **Film 10.** The memory-based radix-2³ processor. Memory, banks and rotators are those of Film 6. Inside the butterfly the eight words now meet in pairs, three times in each clock: 4, 2 and 1 lines apart. The dials show that the rows come in the order of the reversed bits.
 
 **The second freedom is the number of words per clock.** A closed radix-8 butterfly always needs eight words at once. The open butterfly can be folded once more, level by level.
 
-<img src="figures/22-words-per-clock.svg" width="100%" alt="The open butterfly for 8, 4, 2 and 1 words per clock, with the number of adders, multipliers, rotators, registers, banks and clocks of each version.">
+<img src="figures/22-words-per-clock.svg" width="960" height="560" alt="The open butterfly for 8, 4, 2 and 1 words per clock, with the number of adders, multipliers, rotators, registers, banks and clocks of each version.">
 
 **Figure 22.** The same processor with $`P=8,4,2`$ and 1 words per clock. Half the words need half the banks and, down to $`P=2`$, half the adders, and the adders stay busy in every clock. The version with $`P=1`$ is a small R2³SDF pipeline with delays of 4, 2 and 1 words that is used again in every pass. The last row gives a conflict-free bank map for each version; for $`P=2`$ it is the parity of the address bits.
 
@@ -496,7 +496,7 @@ Now there are two kinds of interim results, those between two passes and those b
 
 <a id="figure-23"></a>
 
-<img src="figures/23-between-recall-and-store.svg" width="100%" alt="The eight words at the addresses 3 to 59 between recalling and storing for 8, 4, 2 and 1 words per clock. The same twelve small butterflies take 1, 3, 7 and 15 clocks, and the interim results between the levels wait up to 6 clocks in registers.">
+<img src="figures/23-between-recall-and-store.svg" width="960" height="600" alt="The eight words at the addresses 3 to 59 between recalling and storing for 8, 4, 2 and 1 words per clock. The same twelve small butterflies take 1, 3, 7 and 15 clocks, and the interim results between the levels wait up to 6 clocks in registers.">
 
 **Figure 23.** One butterfly of stage 1 in the four versions of Figure 22.
 
@@ -507,7 +507,7 @@ Now there are two kinds of interim results, those between two passes and those b
 
 <a id="film-11"></a>
 
-<img src="figures/film-11-one-word.svg" width="100%" alt="Film: one word per clock leaves a memory of 64 words, runs through loops of 4, 2 and 1 registers and returns to its address.">
+<img src="figures/film-11-one-word.svg" width="960" height="560" alt="Film: one word per clock leaves a memory of 64 words, runs through loops of 4, 2 and 1 registers and returns to its address.">
 
 **Film 11.** The smallest version, $`P=1`$: the memory of Film 6 and the arches of Film 8 in one machine.
 
@@ -536,7 +536,7 @@ For $`N=4096`$ four words per clock are enough: 12 adders and 4 full multipliers
 | pipeline → memory-based | the butterfly, the twiddle factors, a storage of about $`N\,`$ words | $`\nu\,`$ butterflies become one; delays become addresses, so interim results rest and no longer move; the stream becomes passes; new parts are the bank map and the rotators |
 | radix 8 → radix 2³ | every addition, every rotation, the storage | one unit of 24 adders becomes three levels with interim results between them; the levels can be folded, used in part, and spread over time |
 
-<img src="figures/24-timetables.svg" width="100%" alt="The 64 lines of the flow graph with the clock as horizontal axis, for R8SDF, R2 cubed SDF, R8MDC and three memory-based processors. The butterflies are the same, only their clocks differ.">
+<img src="figures/24-timetables.svg" width="960" height="806" alt="The 64 lines of the flow graph with the clock as horizontal axis, for R8SDF, R2 cubed SDF, R8MDC and three memory-based processors. The butterflies are the same, only their clocks differ.">
 
 **Figure 24.** One flow graph, six timetables: every clock of every machine in one picture. Each panel has the 64 lines of Figure 4 or Figure 17, with the clock running to the right. A comb stands at the clock in which its butterfly works. A line starts when its word arrives and ends when its result leaves.
 
@@ -583,7 +583,7 @@ The numbers are for $`N=64`$; the rule for $`N=8^{\nu}`$ stands in brackets wher
 
 R2³MDC is the radix-2³ version of the commutator pipeline of section 2.3 [6]; with 8 words per clock it has the same adders, full multipliers and registers as R8MDC. A continuous stream needs a second memory of $`N\,`$ words in the memory-based designs. A single transform takes 1, 3 or 7 clocks more than the table says for $`P=4`$, 2 or 1 (Figure 22), because the last words are still in the registers of the folded butterfly.
 
-<img src="figures/25-comparison.svg" width="100%" alt="Two logarithmic charts for N = 512: complex adders and full multipliers against words per clock. The designs lie on lines of equal adder use: 12.5, 50 and 100 percent.">
+<img src="figures/25-comparison.svg" width="960" height="566" alt="Two logarithmic charts for N = 512: complex adders and full multipliers against words per clock. The designs lie on lines of equal adder use: 12.5, 50 and 100 percent.">
 
 **Figure 25.** All designs for $`N=512`$ in one picture. A point further to the left on the same line is the same design idea, folded further.
 
