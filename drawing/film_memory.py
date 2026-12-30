@@ -61,7 +61,7 @@ def film(T, element):
     f = Film(T, 560, "The memory-based processor, clock by clock",
              "Film. 64 words rest in eight memory banks. In every clock eight words leave eight different banks, pass a rotator, the "
              "butterfly, the multipliers and a second rotator, and return to the same eight places with new values.",
-             clocks + WAIT, 3.4 if is_open else 3.0, start=clocks + WAIT - 0.6, active=clocks)
+             clocks + WAIT, 3.4 if is_open else 3.0, start=clocks + WAIT - 0.6, active=clocks, still=3.44)
     c = f.c
     order = (lambda a: bitrev(a, 6)) if is_open else (lambda a: a // 8 + 8 * (a % 8))
     digit = (lambda b: bitrev(b, 3)) if is_open else (lambda b: b)

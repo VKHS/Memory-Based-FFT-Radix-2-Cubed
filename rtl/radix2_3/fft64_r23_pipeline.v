@@ -1,5 +1,5 @@
 // Radix-2^3 FFT, N = 64, as a pipeline (R2^3SDF): one small butterfly per level, one word per clock.
-// See Figure 18 and Film 8.
+// See Figure 18 and Film 9.
 //
 // The word of line a comes in at clock a and leaves 63 clocks later (PIPE = 0), in the order of the lines:
 // X[0], X[32], X[16], ... A clock without a new sample (in_valid = 0) stops the pipeline.

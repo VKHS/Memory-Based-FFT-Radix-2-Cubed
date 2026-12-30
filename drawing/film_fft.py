@@ -44,7 +44,7 @@ def film(T):
     f = Film(T, 560, "The radix-8 FFT, step by step",
              "Film. 64 complex numbers as hands of small dials, the sum of two tones. Eight butterflies work down the columns, the twiddle "
              "factors turn the hands, eight butterflies work along the rows. At the end two hands are left: X[11] and X[38].",
-             t.total, 1.7, start=t.total - 0.25, unit="step")
+             t.total, 1.7, start=t.total - 0.25, unit="step", still=3.7)
     c = f.c
     data = stages()
     peak = [abs(d).max() for d in data]

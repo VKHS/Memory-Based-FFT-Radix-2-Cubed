@@ -1,5 +1,5 @@
 // Radix-8 FFT, N = 64, as a memory-based processor: one butterfly for all stages, eight banks of eight words.
-// See Figure 9 and Film 6.
+// See Figure 9 and Film 7.
 //
 // load     64 clocks with in_valid = 1: sample n goes to address n. In the same clock the result of the last transform
 //          leaves this address, so the results come out in the order of the lines: X[0], X[8], X[16], ...

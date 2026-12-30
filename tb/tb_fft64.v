@@ -55,7 +55,7 @@ module tb_fft64;
     checker64 #(.NAME("radix 2^3  memory, 1 word   "), .P(1),  .RADIX(2), .GAPS(GAPS)) c7 (clk, rst_n, v[4], r[4], s[4], ov[4], o[4], done[7], good[7]);
 
 `ifdef WAVE
-    // make wave: the radix-8 machines and all signals that hold word 19, see Figure 28 of the README.
+    // make wave: the radix-8 machines and all signals that hold word 19, see Figure 29 of the README.
     // A word of a net array has no name of its own in the waveform file, so it gets one here.
     wire [2*WL-1:0] flow_x19 = r8_flow.x[19], flow_A19 = r8_flow.A[19], flow_B19 = r8_flow.B[19];
     wire [2*WL-1:0] flow_C19 = r8_flow.C[19], flow_y19 = r8_flow.y[19];

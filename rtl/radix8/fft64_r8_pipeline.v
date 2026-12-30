@@ -1,4 +1,4 @@
-// Radix-8 FFT, N = 64, as a pipeline (R8SDF): one butterfly per stage, one word per clock. See Figure 6 and Film 2.
+// Radix-8 FFT, N = 64, as a pipeline (R8SDF): one butterfly per stage, one word per clock. See Figure 6 and Film 3.
 //
 // The word of line a comes in at clock a and leaves 63 clocks later (PIPE = 0), in the order of the lines:
 // X[0], X[8], X[16], ... A clock without a new sample (in_valid = 0) stops the pipeline.

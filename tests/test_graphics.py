@@ -10,12 +10,15 @@ for package in ("brotli", "fontTools", "uharfbuzz"):          # needed for the l
     pytest.importorskip(package)
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from drawing import (build, fig_between, fig_cube, fig_delays, fig_spread, fig_waiting, film_both, film_fft, film_folded, film_mdc,
-                     film_memory, film_open, film_recall, film_sdf, player)
+from drawing import (build, fig_between, fig_cube, fig_delays, fig_spread, fig_waiting, film_both, film_control, film_fft, film_folded,
+                     film_land, film_mdc, film_memory, film_open, film_recall, film_river, film_sdf, player)
 from drawing import fig_timetables as tt
+from drawing.film import Film, value_at
+from drawing.theme import Theme
 from models.flowgraph import bitrev
 from models.memory_based import run_memory_fft
 from models.pipelines import run_r23sdf, run_r8mdc, run_r8sdf
+from models.values import pipeline_path, signal
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 N = 64
@@ -30,14 +33,14 @@ def registers(row):
 
 @pytest.mark.parametrize("radix", [8, 2])
 def test_words_move_one_register_per_clock(radix):
-    """Films 2 and 8: at clock t register p holds the word of line t - p."""
+    """Films 3 and 9: at clock t register p holds the word of line t - p."""
     for t in range(N, 2 * N):
         assert [tag[2] for tag in registers(SDF[radix][t])] == [(t - p) % N for p in range(1, N)]
 
 
 @pytest.mark.parametrize("radix", [8, 2])
 def test_words_change_where_the_film_says(radix):
-    """Films 2 and 8: every butterfly transforms a word in the clock given by crossings()."""
+    """Films 3 and 9: every butterfly transforms a word in the clock given by crossings()."""
     stages, y0 = film_sdf.layout_r8() if radix == 8 else film_sdf.layout_r2()
     _, places, gates = film_sdf.path(stages, y0)
     assert len(places) == N + 1 and len(gates) == (16 if radix == 8 else 12)
@@ -53,7 +56,7 @@ def test_words_change_where_the_film_says(radix):
 
 
 def test_places_in_the_commutator():
-    """Film 3: the waiting words stand in the registers of the simulated commutator."""
+    """Film 4: the waiting words stand in the registers of the simulated commutator."""
     trace = run_r8mdc(STREAM, N)[1]
     pre = {x: r for r, x in enumerate(film_mdc.PRE) if x}
     post = {x: d for d, x in enumerate(film_mdc.POST) if x}
@@ -76,7 +79,7 @@ def test_places_in_the_commutator():
 
 @pytest.mark.parametrize("element", ["radix8", "radix2^3"])
 def test_memory_films_start_and_end_at_the_same_address(element):
-    """Films 6 and 10: eight words leave eight banks and return to the same addresses in the same clock."""
+    """Films 7 and 11: eight words leave eight banks and return to the same addresses in the same clock."""
     _, trace, _ = run_memory_fft(np.ones(N), 8, element)
     assert len(trace) == 16
     for row in trace:
@@ -113,7 +116,7 @@ def test_waiting_times():
 
 
 def test_stored_and_recalled():
-    """Film 5: eight results of eight rows are stored in one clock, eight words of one row are recalled in one clock."""
+    """Film 6: eight results of eight rows are stored in one clock, eight words of one row are recalled in one clock."""
     times = film_recall.life()
     for t in range(8):
         assert sorted(a // 8 for a, (s, _) in times.items() if s == t) == list(range(8))
@@ -122,7 +125,7 @@ def test_stored_and_recalled():
 
 
 def test_belt_and_shelf():
-    """Film 4: a shift register and a memory with a moving address give out the same words."""
+    """Film 5: a shift register and a memory with a moving address give out the same words."""
     belt, shelf = [None] * 8, [None] * 8
     for t, word in enumerate(range(100)):
         out = belt[-1]
@@ -151,7 +154,7 @@ def test_three_passes():
 # ---------------------------------------------------------------- from radix 8 to radix 2^3, section 4
 
 def test_cards():
-    """Film 7: one, two, four and eight inputs in every word; the last cards are the 8-point DFT."""
+    """Film 8: one, two, four and eight inputs in every word; the last cards are the 8-point DFT."""
     M = film_open.contents()
     assert [set((abs(m) > 1e-9).sum(axis=1)) for m in M] == [{1}, {2}, {4}, {8}]
     F = np.fft.fft(np.eye(8), axis=0)
@@ -159,7 +162,7 @@ def test_cards():
 
 
 def test_one_butterfly_in_both_pipelines():
-    """Film 9 and Figure 19: the clocks of the eight coloured words, and 24 additions in both machines."""
+    """Film 10 and Figure 19: the clocks of the eight coloured words, and 24 additions in both machines."""
     (r8, _), (r2, _), (top, below) = film_sdf.layout_r8(), film_sdf.layout_r2(), film_both.stages()
     for stages in (r8, r2, top, below):
         film_sdf.path(stages, 0)                               # counts the registers in front of every stage
@@ -188,7 +191,7 @@ def test_between_recall_and_store(P, clocks, registers_inside, longest):
 # ---------------------------------------------------------------- the smallest processor, values, timetables, files
 
 def test_smallest_processor():
-    """Film 11: a word is written back to its address 7 clocks after it was read; 135 clocks in all."""
+    """Film 12: a word is written back to its address 7 clocks after it was read; 135 clocks in all."""
     _, trace, info = run_memory_fft(np.ones(N), 1)
     assert len(trace) == 135 and info["adders"] == 6 and info["multipliers"] == 1
     for a, clocks in film_folded.visits(trace).items():
@@ -198,7 +201,7 @@ def test_smallest_processor():
 
 
 def test_values_in_the_films():
-    """Film 1: two tones, six of eight rows empty after stage 1, two words left at the end."""
+    """Film 2: two tones, six of eight rows empty after stage 1, two words left at the end."""
     x, A, B, X = film_fft.stages()
     F = np.fft.fft(film_memory.signal())
     assert np.allclose([[X[k0, k1] for k1 in range(8)] for k0 in range(8)], [[F[k0 + 8 * k1] for k1 in range(8)] for k0 in range(8)])
@@ -211,13 +214,53 @@ def test_values_in_the_films():
         assert np.allclose(last, [F[image(a)] for a in range(N)])
 
 
+def test_places_in_the_3d_processor():
+    """Films 1 and 13: every address has a place of its own, in the bank and the row that the processor uses."""
+    trace = run_memory_fft(np.ones(N), 8)[1]
+    assert len({film_land.cell(a) for a in range(N)}) == N
+    for row in trace:
+        for m, a, j in zip(*(row["read"][k] for k in ("slots", "addr", "bank"))):
+            assert film_land.cell(a) == (a // 8 + 0.5, j + 0.5) and j == (m + row["read"]["group"]) % 8
+
+
+def test_four_bits():
+    """Film 13: the counter gives the rows, the turn of the rotator and the exponents of every clock."""
+    trace = run_memory_fft(np.ones(N), 8)[1]
+    for t, row in enumerate(trace):
+        stage, b = t >> 3, t & 7
+        for m, a, j, e in zip(range(8), row["read"]["addr"], row["read"]["bank"], row["write"]["exp"]):
+            assert a // 8 == (b if stage else (j - b) % 8) and e == (0 if stage else b * bitrev(m, 3))
+            way = film_control.lanes(j, b)
+            assert way[0] == j and way[-1] == m
+            assert [(p - q) % 8 for p, q in zip(way, way[1:])] == [b & 4, b & 2, b & 1]
+        for lane in zip(*(film_control.lanes(j, b) for j in range(8))):
+            assert sorted(lane) == list(range(8))              # no two words on one lane
+    for q in range(4):                                         # the lamps
+        on = film_control.bit_track(q)
+        assert [round(value_at(on, t + 0.5)[0]) for t in range(16)] == [t >> q & 1 for t in range(16)]
+
+
+def test_places_in_the_3d_pipeline():
+    """Film 15: 63 different places, and every register holds the word and the level of the simulated pipeline."""
+    spots, doors = film_river.places(), film_river.gates()
+    assert len(set(spots)) == len(spots) == N - 1 and len(doors) == 6
+    added, turned = pipeline_path(signal())
+    for t in range(N, 2 * N):
+        for p, (_, levels, a) in enumerate(registers(SDF[2][t]), 1):
+            assert a == (t - p) % N and film_river.held(p, a, added, turned)[1] == levels
+    for p in range(-film_river.QUEUE, N + film_river.TAIL):    # the ways of two clocks fit together
+        assert np.allclose(film_river.way(p, spots, doors)[-1][1:], film_river.way(p + 1, spots, doors)[0][1:])
+    for p in range(1, N):
+        assert np.allclose(film_river.way(p, spots, doors)[0][1:], spots[p - 1])
+
+
 MACHINES = {"R8SDF": (tt.r8sdf, 8), "R8MDC": (tt.r8mdc, 8), "memory 8": (lambda: tt.memory(8, "radix8"), 8), "R23SDF": (tt.r23sdf, 2),
             "memory 2^3, 8 words": (lambda: tt.memory(8, "radix2^3"), 2), "memory 2^3, 4 words": (lambda: tt.memory(4, "radix2^3"), 2)}
 
 
 @pytest.mark.parametrize("name", MACHINES)
 def test_timetables_have_the_same_butterflies(name):
-    """Figure 24: all machines of one radix compute the butterflies of one flow graph, each word in the right order."""
+    """Figure 25: all machines of one radix compute the butterflies of one flow graph, each word in the right order."""
     make, radix = MACHINES[name]
     m = make()
     if radix == 8:
@@ -235,12 +278,26 @@ def test_timetables_have_the_same_butterflies(name):
 
 @pytest.mark.parametrize("radix,make", [(8, tt.r8sdf), (2, tt.r23sdf)])
 def test_timetables_of_the_pipelines(radix, make):
-    """Figure 24: the clocks of the combs are the clocks in which the simulated butterflies compute."""
+    """Figure 25: the clocks of the combs are the clocks in which the simulated butterflies compute."""
     x = np.random.default_rng(4).normal(size=N)
     trace = (run_r8sdf if radix == 8 else run_r23sdf)(x)[1]
     for s in range(2 if radix == 8 else 6):
         work = [t for t, row in enumerate(trace) if row["mode"][s] == "compute" and row["out"][s] is not None]
         assert sorted(t for t, stage, *_ in make()["combs"] if stage == s + 1) == work
+
+
+def test_picture_without_motion():
+    """A program that does not play a film shows the clock Film.still: the state stands in the attributes."""
+    f = Film(Theme(), 100, "title", "text", clocks=8, seconds=2, start=6, still=1.5)
+    f.open(f.cls(f.move([(0, 0, 0), (4, 40, 8)], own=1)))      # half a clock after its own start
+    f.open(f.cls(f.fade([(0, 0), (1, 1)])), f.at(1.25) + ' opacity="0"')
+    f.open(f.cls(f.paint([(0, "#000000"), (2, "#646464")], own=0, timing="step-end")), 'fill="#ffffff"')
+    f.open(f.cls(f.paint([(0, "#000000"), (2, "#646464")], own=0)))
+    for _ in range(4):
+        f.close()
+    tags = re.findall(r'<g class="c\d+"[^>]*>', f.svg())
+    assert ['transform="translate(5,1)"' in tags[0], 'opacity="0.25"' in tags[1], 'fill="#000000"' in tags[2], 'fill="#4b4b4b"' in tags[3]] == [True] * 4
+    assert "fill=\"#ffffff\"" not in tags[2] and 'opacity="0"' not in tags[1]
 
 
 def test_files():
@@ -249,6 +306,10 @@ def test_files():
         text = fh.read()
     images = re.findall(r'<img src="figures/([^"]+)\.svg" width="(\d+)" height="(\d+)" alt="[^"]+">', text)
     used = [name for name, _, _ in images]
+    captions = re.findall(r'<img src="figures/(film-)?(\d\d)-[^>]+>\n\n\*\*(Film|Figure) (\d+)\.\*\*', text)
+    assert len(captions) == len(images) and all(int(a) == int(b) and (word == "Film") == bool(film) for film, a, word, b in captions)
+    for word in ("Film", "Figure"):                            # numbered in the order of the page
+        assert [int(b) for _, _, w, b in captions if w == word] == list(range(1, sum(w == word for _, _, w, _ in captions) + 1))
     assert sorted(used) == sorted(build.GRAPHICS) and len(set(used)) == len(used) == text.count("<img ")
     for name, width, height in images:                         # the page keeps the right place free while a graphic loads
         with open(os.path.join(ROOT, "figures", f"{name}.svg"), encoding="utf-8") as fh:

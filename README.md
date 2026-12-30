@@ -4,6 +4,12 @@
 
 Abdolvahab Khalili Sadaghiani · [ORCID 0000-0003-4870-2768](https://orcid.org/0000-0003-4870-2768) · [MIT License](LICENSE)
 
+<a id="film-1"></a>
+
+<img src="figures/film-01-processor-in-3d.svg" width="960" height="700" alt="Film: 64 samples of two tones fall into eight memory banks and stand there as pillars. In every clock eight pillars pass the read rotator, three rows of arches, the twiddle factors and the write rotator and fly back to their places. After sixteen clocks two towers are left, X[11] and X[38].">
+
+**Film 1.** The memory-based radix-2³ processor and the values of a signal. 64 samples of two tones fall into eight memory banks. In every clock eight words leave eight banks, meet in pairs under the arches and fly back to the places they came from. After 16 clocks two towers are left, one for each tone. [Section 4.6](#signal) explains what to look for.
+
 <img src="figures/01-overview.svg" width="960" height="596" alt="Six machines in two rows and three columns. Rows: radix 8 and radix 2 cubed. Columns: flow graph, pipeline, memory-based processor, each with its number of adders, multipliers and clocks for N = 64.">
 
 **Figure 1.** One transform, six machines. Every row starts with the flow graph, where each butterfly is a unit of its own. Folding it once gives the pipeline, with one unit per stage. Folding it again gives the memory-based processor, with one unit for all stages. The second row repeats the three steps after the radix-8 butterfly has been opened into three radix-2 levels.
@@ -16,18 +22,19 @@ Abdolvahab Khalili Sadaghiani · [ORCID 0000-0003-4870-2768](https://orcid.org/0
 6. [The machines in Verilog](#part-6)
 7. [Run it yourself](#part-7)
 
-**Eleven films follow the data clock by clock.** They run by themselves. To stop a film and go through it one clock at a time, download [`clock-by-clock.html`](clock-by-clock.html) and open it in a browser.
+**Fifteen films follow the data clock by clock.** They run by themselves. To stop a film and go through it one clock at a time, download [`clock-by-clock.html`](clock-by-clock.html) and open it in a browser.
 
 | | Films |
 |---|---|
-| Radix 8 | [1 the FFT itself](#film-1) · [2 R8SDF pipeline](#film-2) · [3 R8MDC pipeline](#film-3) |
-| From the pipeline to the memory | [4 belt and shelf](#film-4) · [5 stored and recalled](#film-5) · [6 memory-based processor](#film-6) |
-| From radix 8 to radix 2³ | [7 the butterfly opens](#film-7) · [8 R2³SDF pipeline](#film-8) · [9 both on the same clock](#film-9) |
-| Radix 2³ in the memory | [10 eight words per clock](#film-10) · [11 one word per clock](#film-11) |
+| Radix 8 | [2 the FFT itself](#film-2) · [3 R8SDF pipeline](#film-3) · [4 R8MDC pipeline](#film-4) |
+| From the pipeline to the memory | [5 belt and shelf](#film-5) · [6 stored and recalled](#film-6) · [7 memory-based processor](#film-7) |
+| From radix 8 to radix 2³ | [8 the butterfly opens](#film-8) · [9 R2³SDF pipeline](#film-9) · [10 both on the same clock](#film-10) |
+| Radix 2³ in the memory | [11 eight words per clock](#film-11) · [12 one word per clock](#film-12) |
+| A signal in radix 2³ | [1 the processor in 3D](#film-1) · [13 four control bits](#film-13) · [14 one clock in slow motion](#film-14) · [15 the pipeline in 3D](#film-15) |
 
-**The interim results have graphics of their own.** [Sections 3.2 to 3.5](#interim) show how they are stored and recalled when the pipeline becomes a memory-based processor. [Film 7](#film-7), [Film 9](#film-9) and [Figure 23](#figure-23) show what happens to them when radix 8 becomes radix 2³.
+**The interim results have graphics of their own.** [Sections 3.2 to 3.5](#interim) show how they are stored and recalled when the pipeline becomes a memory-based processor. [Film 8](#film-8), [Film 10](#film-10) and [Figure 23](#figure-23) show what happens to them when radix 8 becomes radix 2³.
 
-**The machines are here in Verilog too.** [Section 6](#part-6) puts the crucial lines of the flow graph, the pipeline and the memory-based processor side by side and shows what changes from radix 8 to radix 2³. [Figure 28](#figure-28) follows one word through the waveforms of all three.
+**The machines are here in Verilog too.** [Section 6](#part-6) puts the crucial lines of the flow graph, the pipeline and the memory-based processor side by side and shows what changes from radix 8 to radix 2³. [Figure 29](#figure-29) follows one word through the waveforms of all three.
 
 **The colours follow one system.**
 
@@ -35,6 +42,7 @@ Abdolvahab Khalili Sadaghiani · [ORCID 0000-0003-4870-2768](https://orcid.org/0
 - Warm colours are rotations. Orange-red is a full complex multiplier. Yellow is the fixed 45° rotation $`W_8`$, which needs only adders and two constants. An empty outline is $`-j`$, which is only a swap and a sign.
 - Solid blocks and combs are butterflies, that is, adders and subtractors.
 - The films use the same colours in softer tones. In most films word 19 wears a ring, so you can follow one word through all machines.
+- In the 3D films a word is a pillar. Its height is the size of the complex number, and the hand on its top is the angle.
 
 All machines are drawn for $`N=64`$, small enough to show every word, every register and every clock. The text gives the rule for any $`N=8^{\nu}`$. The indices, exponents, register contents and clock numbers are read from simulated machines in [`models/`](models), and the tests compare these machines with a reference FFT. The films are drawn from the same data. The models have no extra pipeline registers; in real hardware such registers add a constant latency.
 
@@ -81,11 +89,11 @@ So the transform has three steps: eight 8-point DFTs, 64 twiddle factors, and ei
 - **(c)** Stage 2 takes one row, the eight words with the same $`k_0`$, and replaces it by its 8-point DFT. The column number was $`n_0`$; it is now $`k_1`$. The word in row $`k_0`$ and column $`k_1`$ is $`X[k_0+8k_1]`$.
 - **(d)** A pure tone at $`k=11`$ shows what the stages do. Stage 1 collects its 64 words in row $`k_0=3`$. Stage 2 collects this row in column $`k_1=1`$. Every stage finds one octal digit of the frequency, the lowest digit first.
 
-<a id="film-1"></a>
+<a id="film-2"></a>
 
-<img src="figures/film-01-fft.svg" width="960" height="560" alt="Film: 64 complex numbers as hands of small dials. Butterflies work down the columns, twiddle factors turn the hands, butterflies work along the rows, and two hands are left.">
+<img src="figures/film-02-fft.svg" width="960" height="560" alt="Film: 64 complex numbers as hands of small dials. Butterflies work down the columns, twiddle factors turn the hands, butterflies work along the rows, and two hands are left.">
 
-**Film 1.** The transform with its values, step by step. The input is the sum of two tones, one at $`k=11`$ and a weaker one at $`k=38`$. Each dial is one complex word. Its hand shows the phase, and the size compared with the largest word of the same moment.
+**Film 2.** The transform with its values, step by step. The input is the sum of two tones, one at $`k=11`$ and a weaker one at $`k=38`$. Each dial is one complex word. Its hand shows the phase, and the size compared with the largest word of the same moment.
 
 - **Stage 1** goes from column to column. The panel on the right shows the eight sums of one butterfly: the eight hands of the column are turned for each $`k_0`$ and put end to end. Six of the eight chains close and give zero. Only $`k_0=3`$ and $`k_0=6`$ get somewhere, because $`11=3+8\cdot 1`$ and $`38=6+8\cdot 4`$.
 - **The twiddle factors** turn every hand by $`n_0k_0/64`$ of a circle. No hand changes its length.
@@ -154,11 +162,11 @@ Only one word per clock passes from stage 1 to stage 2, so one full multiplier i
 
 The clock counter, which counts modulo 64, is the whole control. Written in octal it has two digits: stage 1 computes when the first digit is 7, and stage 2 computes when the second digit is 7. In all other clocks the stage fills.
 
-<a id="film-2"></a>
+<a id="film-3"></a>
 
-<img src="figures/film-02-r8sdf.svg" width="960" height="432" alt="Film: words glide through seven arches of eight registers above butterfly 1 and seven single registers above butterfly 2, one register per clock.">
+<img src="figures/film-03-r8sdf.svg" width="960" height="432" alt="Film: words glide through seven arches of eight registers above butterfly 1 and seven single registers above butterfly 2, one register per clock.">
 
-**Film 2.** The R8SDF pipeline in a running stream. The clock counts modulo 64.
+**Film 3.** The R8SDF pipeline in a running stream. The clock counts modulo 64.
 
 - **An arch is one delay.** Its eight registers start and end at a gate of the butterfly. Every word moves one register per clock, in every clock.
 - **Clocks 0 to 55.** Stage 1 only fills. The pale words are the new samples. The full ones in front of them are stage-1 results of the transform before.
@@ -187,11 +195,11 @@ Now the words need a new order between the stages. Butterfly 1 delivers eight di
 
 Both butterflies now work in every clock and a transform enters every 8 clocks. For any $`N=8^{\nu}`$ the storage is $`N-8`$ words. The price is one full multiplier for every lane with $`k_0\ne 0`$, seven per twiddle column instead of one.
 
-<a id="film-3"></a>
+<a id="film-4"></a>
 
-<img src="figures/film-03-r8mdc.svg" width="960" height="560" alt="Film: eight lanes of words pass butterfly 1, wait in a triangle of registers, change lanes in a switch, gather in columns of one colour and pass butterfly 2.">
+<img src="figures/film-04-r8mdc.svg" width="960" height="560" alt="Film: eight lanes of words pass butterfly 1, wait in a triangle of registers, change lanes in a switch, gather in columns of one colour and pass butterfly 2.">
 
-**Film 3.** The R8MDC pipeline. One transform is coloured. The empty circles belong to the transforms before and after it.
+**Film 4.** The R8MDC pipeline. One transform is coloured. The empty circles belong to the transforms before and after it.
 
 - **In front of the switch** a column holds eight different $`k_0`$, one on each lane. Lane $`k_0`$ waits $`k_0`$ clocks, so the column leaves word by word.
 - **The switch** turns by one lane per clock and puts each word on the lane of its $`n_0`$.
@@ -244,11 +252,11 @@ The 64 words $`A[k_0,n_0]`$ are *interim results*: stage 1 has made them and sta
 
 A delay does not have to move its words. A shift register works like a conveyor belt. A small memory with a counter as its address works like a shelf, and it does the same job.
 
-<a id="film-4"></a>
+<a id="film-5"></a>
 
-<img src="figures/film-04-belt-and-shelf.svg" width="960" height="508" alt="Film: above, eight words move through a shift register, one place per clock. Below, eight words rest in a memory while the address moves from place to place. Both give out the same word in every clock.">
+<img src="figures/film-05-belt-and-shelf.svg" width="960" height="508" alt="Film: above, eight words move through a shift register, one place per clock. Below, eight words rest in a memory while the address moves from place to place. Both give out the same word in every clock.">
 
-**Film 4.** One delay of eight words, built twice.
+**Film 5.** One delay of eight words, built twice.
 
 - **The belt.** All eight words move on by one place in every clock. That means eight words are written per clock.
 - **The shelf.** The address points to one place per clock. The old word leaves, the new word takes its place, and the address goes on to the next place. The seven other words rest. One word is written per clock.
@@ -299,11 +307,11 @@ For two banks and radix 2 this is the parity rule of Pease [8], for which Cohen 
 
 First the interim results alone, from the clock in which stage 1 stores them to the clock in which stage 2 recalls them:
 
-<a id="film-5"></a>
+<a id="film-6"></a>
 
-<img src="figures/film-05-stored-and-recalled.svg" width="960" height="560" alt="Film: in the clocks 0 to 7 eight results of eight colours are stored per clock in eight different banks. In the clocks 8 to 15 one row of one colour is recalled per clock. A circle around every word grows while it waits.">
+<img src="figures/film-06-stored-and-recalled.svg" width="960" height="560" alt="Film: in the clocks 0 to 7 eight results of eight colours are stored per clock in eight different banks. In the clocks 8 to 15 one row of one colour is recalled per clock. A circle around every word grows while it waits.">
 
-**Film 5.** The 64 interim results are stored in one order and recalled in another.
+**Film 6.** The 64 interim results are stored in one order and recalled in another.
 
 - **Clocks 0 to 7: stage 1 stores.** A butterfly makes eight results with eight different $`k_0`$, so eight colours arrive in every clock. The rotator sends them to eight different banks, and each one goes into the row with the number $`k_0`$.
 - **Clocks 8 to 15: stage 2 recalls.** It takes one whole row per clock, eight words of one colour. The second rotator puts them into the order of $`n_0`$.
@@ -313,14 +321,14 @@ The commutator of Figure 8 turns rows into columns with delays and a switch. The
 
 Now the whole transform:
 
-<a id="film-6"></a>
+<a id="film-7"></a>
 
-<img src="figures/film-06-memory-radix-8.svg" width="960" height="560" alt="Film: 64 words rest in eight banks. In every clock eight of them pass the read rotator, the butterfly, the multipliers and the write rotator and return to their addresses.">
+<img src="figures/film-07-memory-radix-8.svg" width="960" height="560" alt="Film: 64 words rest in eight banks. In every clock eight of them pass the read rotator, the butterfly, the multipliers and the write rotator and return to their addresses.">
 
-**Film 6.** One transform in the memory-based processor.
+**Film 7.** One transform in the memory-based processor.
 
 - **The words rest.** In each clock eight of them leave eight different banks, cross the read rotator, go through the butterfly and the multipliers, cross back and return to the addresses they came from.
-- **The dials** show the values of the same 64 words, in the order of Figure 2. The input is that of Film 1. Stage 1 finishes one column per clock, stage 2 one row.
+- **The dials** show the values of the same 64 words, in the order of Figure 2. The input is that of Film 2. Stage 1 finishes one column per clock, stage 2 one row.
 - **Follow the ring.** In the pipelines word 19 travelled through the registers. Here it stays at address 19. It works twice: in clock 3 with the addresses $`3,11,\dots,59`$, and in clock 10 with the addresses 16 to 23.
 
 <img src="figures/13-memory-radix-8-clocks.svg" width="960" height="764" alt="All sixteen clocks of the memory-based radix-8 processor: the address read from each bank, the rotation, the seven twiddle exponents, and five snapshots of the memory.">
@@ -361,11 +369,11 @@ Two published estimators are built around such a processor: a 512-point radix-8 
 
 Radix 8 treats the butterfly as one closed block of 24 adders. Figure 3 showed what is inside: three levels of radix-2 butterflies. **Radix 2³ opens the block and lets every level be a stage of its own.** The additions and rotations stay the same. The unit that can be folded becomes twelve times smaller: 2 adders instead of 24.
 
-<a id="film-7"></a>
+<a id="film-8"></a>
 
-<img src="figures/film-07-butterfly-opens.svg" width="960" height="568" alt="Film: eight cards go into a closed radix-8 butterfly and come out as eight results. Then the block opens and the cards pass three levels. The cards contain one, two, four and eight of the inputs.">
+<img src="figures/film-08-butterfly-opens.svg" width="960" height="568" alt="Film: eight cards go into a closed radix-8 butterfly and come out as eight results. Then the block opens and the cards pass three levels. The cards contain one, two, four and eight of the inputs.">
 
-**Film 7.** The radix-8 butterfly, first closed and then open. A card is one word. Its eight fields are the eight inputs of the butterfly. A hand in a field means that this input is part of the word, and its angle is the factor of the input.
+**Film 8.** The radix-8 butterfly, first closed and then open. A card is one word. Its eight fields are the eight inputs of the butterfly. A hand in a field means that this input is part of the word, and its angle is the factor of the input.
 
 - **Closed.** Each input word contains one sample, each result contains all eight. What happens in between cannot be seen and cannot be stored.
 - **Open.** After level I every word contains two samples, after level II four, after level III all eight. The last cards are the results of the closed block.
@@ -432,23 +440,25 @@ Now fold the graph as in section 2. Every level gets one radix-2 butterfly and o
 
 At clock $`59=(111\,011)_2`$ the levels I, II and III work at the same time. This is the moment when the radix-8 butterfly works. At clock $`35=(100\,011)_2`$ only level I of the first group works, while the radix-8 butterfly is idle.
 
-<a id="film-8"></a>
+<a id="film-9"></a>
 
-<img src="figures/film-08-r2-3sdf.svg" width="960" height="664" alt="Film: words go around loops of 32, 16, 8, 4, 2 and 1 registers and meet their partners at the gates of six small butterflies. Below, the clocks in which each level computes.">
+<img src="figures/film-09-r2-3sdf.svg" width="960" height="664" alt="Film: words go around loops of 32, 16, 8, 4, 2 and 1 registers and meet their partners at the gates of six small butterflies. Below, the clocks in which each level computes.">
 
-**Film 8.** The R2³SDF pipeline with the same stream as in Film 2.
+**Film 9.** The R2³SDF pipeline with the same stream as in Film 3.
 
 - **The arches.** Seven delays of 8 have become delays of 32, 16 and 8, and seven delays of 1 have become delays of 4, 2 and 1. There are still 63 registers.
 - **At the gates.** A word goes around once and meets the partner that is just coming in. The sum (+) goes on at once, the difference (−) takes the free place in the arch.
-- **The bars** show when each level computes. They are the six bits of the clock counter. The large butterfly of Film 2 rests in 56 of 64 clocks; each small one works in half of all clocks.
+- **The bars** show when each level computes. They are the six bits of the clock counter. The large butterfly of Film 3 rests in 56 of 64 clocks; each small one works in half of all clocks.
+
+[Film 15](#film-15) shows the same pipeline in 3D, with the values of a signal.
 
 The two pipelines have the same registers but not the same butterflies. Put them on one clock and follow the eight words of one radix-8 butterfly:
 
-<a id="film-9"></a>
+<a id="film-10"></a>
 
-<img src="figures/film-09-same-clock.svg" width="960" height="684" alt="Film: stage 1 of R8SDF above and the first three levels of R2 cubed SDF below, in the same stream. Eight coloured words meet in one clock above and in pairs in twelve small butterflies below. Two counters show the additions, 24 in both.">
+<img src="figures/film-10-same-clock.svg" width="960" height="684" alt="Film: stage 1 of R8SDF above and the first three levels of R2 cubed SDF below, in the same stream. Eight coloured words meet in one clock above and in pairs in twelve small butterflies below. Two counters show the additions, 24 in both.">
 
-**Film 9.** Stage 1 of R8SDF and the first three levels of R2³SDF on the same clock, with 56 registers each. Only the words $`x[3],x[11],\dots,x[59]`$ are coloured.
+**Film 10.** Stage 1 of R8SDF and the first three levels of R2³SDF on the same clock, with 56 registers each. Only the words $`x[3],x[11],\dots,x[59]`$ are coloured.
 
 - **Above, radix 8.** Seven words wait until $`x[59]`$ comes in. In clock 59 the large butterfly makes all 24 additions at once. After that it has nothing to do for these words.
 - **Below, radix 2³.** The words meet in pairs. The first pair, $`x[3]`$ and $`x[35]`$, meets in clock 35, the last one in clock 107. No level ever makes more than 2 additions in one clock.
@@ -483,11 +493,11 @@ The last step is to put the open butterfly into the memory-based processor.
 - **(a)** The processor for $`N=64`$ at the same clock as in Figure 9. Memory, bank map, rotators, the seven multipliers and the 16 clocks are unchanged. Only the order inside a group is new: slot $`m`$ now returns the result whose $`k_0`$ is $`m`$ with its three bits reversed, and the exponents follow this order.
 - **(b)** With eight words per clock the open butterfly is not cheaper than the closed one. What it gives is freedom. **The first freedom is the length.** If $`\log_2 N\,`$ is not a multiple of three, one or two address bits are left for the last pass, and the butterfly stops after level I or level II. So the same machine transforms every power of two. The bank map needs one small extension: a last digit of one bit is multiplied by 4, and a last digit of two bits by 2, before the digits are added.
 
-<a id="film-10"></a>
+<a id="film-11"></a>
 
-<img src="figures/film-10-memory-radix-2-3.svg" width="960" height="560" alt="Film: the memory-based processor with the open butterfly. Eight words meet in pairs at the levels I, II and III in every clock.">
+<img src="figures/film-11-memory-radix-2-3.svg" width="960" height="560" alt="Film: the memory-based processor with the open butterfly. Eight words meet in pairs at the levels I, II and III in every clock.">
 
-**Film 10.** The memory-based radix-2³ processor. Memory, banks and rotators are those of Film 6. Inside the butterfly the eight words now meet in pairs, three times in each clock: 4, 2 and 1 lines apart. The dials show that the rows come in the order of the reversed bits.
+**Film 11.** The memory-based radix-2³ processor. Memory, banks and rotators are those of Film 7. Inside the butterfly the eight words now meet in pairs, three times in each clock: 4, 2 and 1 lines apart. The dials show that the rows come in the order of the reversed bits.
 
 **The second freedom is the number of words per clock.** A closed radix-8 butterfly always needs eight words at once. The open butterfly can be folded once more, level by level.
 
@@ -508,14 +518,14 @@ Now there are two kinds of interim results, those between two passes and those b
 - **The twelve small butterflies are the same** in all four panels. They take 1, 3, 7 or 15 clocks. Panel (d) is Figure 19 (b) with the delays 4, 2, 1 in place of 32, 16, 8.
 - **One access serves three levels.** In every pass a word is recalled once and stored once, as in radix 8. A processor that makes only one radix-2 level per pass needs three times as many passes and accesses.
 
-<a id="film-11"></a>
+<a id="film-12"></a>
 
-<img src="figures/film-11-one-word.svg" width="960" height="560" alt="Film: one word per clock leaves a memory of 64 words, runs through loops of 4, 2 and 1 registers and returns to its address.">
+<img src="figures/film-12-one-word.svg" width="960" height="560" alt="Film: one word per clock leaves a memory of 64 words, runs through loops of 4, 2 and 1 registers and returns to its address.">
 
-**Film 11.** The smallest version, $`P=1`$: the memory of Film 6 and the arches of Film 8 in one machine.
+**Film 12.** The smallest version, $`P=1`$: the memory of Film 7 and the arches of Film 9 in one machine.
 
 - **One word per clock** leaves its address, runs through delays of 4, 2 and 1 registers and is back at the same address 7 clocks later.
-- **One butterfly** of Film 10 takes 8 clocks here. The transform takes $`2\cdot 64+7=135`$ clocks, with 6 adders and one full multiplier.
+- **One butterfly** of Film 11 takes 8 clocks here. The transform takes $`2\cdot 64+7=135`$ clocks, with 6 adders and one full multiplier.
 
 This makes it possible to fit the processor to the task. A transform takes $`\lceil\log_8N\rceil\,N/P\,`$ clocks. To follow a stream of one sample per clock it must finish within $`N\,`$ clocks, so
 
@@ -524,6 +534,75 @@ P\ \ge\ \lceil\log_8 N\rceil .
 ```
 
 For $`N=4096`$ four words per clock are enough: 12 adders and 4 full multipliers, instead of the 24 adders and 7 multipliers of the radix-8 butterfly.
+
+<a id="signal"></a>
+
+### 4.6 A signal on its way through the processor
+
+Most films so far show *where* every word is. The next ones also show *what* it is. The signal is that of Film 2, the sum of two complex tones: one at $`k=11`$ with the size 1 and one at $`k=38`$ with the size 0.6. In these films every radix-2 level is scaled by $`1/\sqrt2`$. Then no part of the machine changes the *energy*, the sum of the squared sizes of all 64 words. The transform only moves it from word to word, and this is what you see.
+
+What to look for in [Film 1](#film-1) at the top of this page:
+
+- **Loading.** Every sample falls into the bank that belongs to its address. All pillars are low, and the two tones cannot be seen.
+- **Clocks 0 to 7.** Eight words take off from a diagonal, one from each bank. The read rotator brings them into the order of the butterfly's legs. Under the arches the pairs are added and subtracted. The flags show the rotations, and the write rotator sends the words home. Two of them come back high, six come back flat.
+- **Clocks 8 to 15.** A whole row takes off in every clock. Six of the eight rows are flat. In clock 11 the eight words of row 3 become one tower, $`X[38]`$. In clock 14 the eight words of row 6 become $`X[11]`$.
+
+<img src="figures/24-memory-after-every-clock.svg" width="960" height="852" alt="Seventeen small landscapes: the memory after loading and after each of the sixteen clocks. 64 low pillars, then two rows of eight high pillars, then two towers.">
+
+**Figure 24.** The memory of Film 1 after every clock.
+
+- **(a)** The 64 samples have sizes between 0.4 and 1.6.
+- **(b) Stage 1** finds $`k_0`$, the lower three bits of the frequency. Because $`11=3+8\cdot 1`$ and $`38=6+8\cdot 4`$, only the rows with $`k_0=3`$ and $`k_0=6`$ get energy. They are the rows 6 and 3, since the row number is $`k_0`$ with its bits reversed.
+- **(c) Stage 2** finds $`k_1`$, the upper three bits, and gathers each row in one word. The address of a tower is its frequency with the six bits reversed: $`52=(110\,100)_2`$ holds $`X[11]`$ with $`11=(001\,011)_2`$, and $`25=(011\,001)_2`$ holds $`X[38]`$ with $`38=(100\,110)_2`$.
+
+**Who sends every word to the right place at the right time?** A counter with four bits.
+
+<a id="film-13"></a>
+
+<img src="figures/film-13-four-bits.svg" width="960" height="690" alt="Film: a counter of four bits stands above the processor. The first bit chooses the address rule of the banks. Each of the other three bits switches one layer of the read rotator, which turns eight lanes by 4, 2 or 1. In every clock eight words arrive in the order of the butterfly's legs.">
+
+**Film 13.** The four bits and the parts that they control. The numbers on the words are their addresses.
+
+- **The stage bit** chooses between two address rules. In stage 1 bank $`j`$ opens the row $`(j-b)\bmod 8`$, in stage 2 every bank opens the row $`b`$. The same bit sets all twiddle exponents to 0 in stage 2.
+- **The other three bits**, $`b_2`$, $`b_1`$ and $`b_0`$, are the number $`b`$ of the butterfly. Each of them switches one layer of the rotator. If the bit is 1, the layer turns the eight lanes by 4, 2 or 1. If it is 0, the lanes go straight on. Together they turn by $`b`$, and every word arrives at its leg.
+- **The flags** are the twiddle exponents $`b\,k_0`$. They come from the same three bits.
+- **The way back** needs nothing new: the write rotator turns by $`b`$ in the other direction. The film shows it as a flight.
+
+In Verilog these rules are four lines. No table of addresses is stored anywhere:
+
+<!-- control -->
+```verilog
+wire [2:0] leg  = j[2:0] - b;                         // the leg whose word lies in bank j
+wire [2:0] row  = !run ? n[5:3] : stage ? b : leg;    // the row that bank j opens
+wire [2:0] from = m[2:0] + b;                         // read rotator: leg m comes from bank m + b
+wire [5:0] e    = stage ? 6'd0 : b * k0;              // the exponent of its twiddle factor
+```
+<!-- end of control -->
+
+**What happens between two clock edges?** Here is clock 3 once more, stretched to half a minute:
+
+<a id="film-14"></a>
+
+<img src="figures/film-14-slow-motion.svg" width="960" height="756" alt="Film: eight words as arrows pass the three levels of the open butterfly. Each arrow has a blue part for the tone at k = 11 and a purple part for the tone at k = 38. Level I separates the colours, level II leaves four arrows, level III two. A bar below shows that the energy stays the same.">
+
+**Film 14.** Eight words in the open butterfly. Every word is an arrow. Since the signal is a sum of two tones, every arrow has two parts: blue for $`k=11`$ and purple for $`k=38`$.
+
+- **Level I finds the lowest bit of the frequency.** It adds and subtracts words that lie 32 samples apart, four lines in the picture. A tone with an odd $`k\,`$ has opposite values there, a tone with an even $`k\,`$ equal ones. So the blue parts cancel in the four sums, and the purple parts cancel in the four differences. Now every word belongs to one tone.
+- **Level II and level III** find the next two bits in the same way. The rotations before them, $`-j`$ and $`W_8`$, turn the arrows until each pair is parallel or opposite again. Four words are left, then two.
+- **The twiddle factors** turn these two by $`18/64`$ and $`9/64`$ of a circle.
+- **The clock edge** stores all eight words at the addresses they came from. The energy bar has the same length from the first to the last step. Only its number of pieces falls, from 8 to 2.
+
+**And in the pipeline?** The same signal, one sample per clock:
+
+<a id="film-15"></a>
+
+<img src="figures/film-15-pipeline-in-3d.svg" width="960" height="668" alt="Film: samples come in as pillars and move through loops of 32, 16, 8, 4, 2 and 1 registers. At six arches two words meet and are added and subtracted. Two words carry flags: word 19 becomes zero, word 52 grows into the tower X[11].">
+
+**Film 15.** The R2³SDF pipeline of Film 9 in 3D. The same 64 samples come in again and again.
+
+- **The loops** are the delays of 32, 16, 8, 4, 2 and 1 registers. The arch at a loop is its small butterfly, and the number in the arch is the clock bit that controls it. When the bit is 1, the word at the end of the loop meets the word that comes in.
+- **Two words carry a flag.** Word 19 is zero after level III, because it belongs to $`k_0=2`$, and the signal has no such tone. Word 52 grows at every level from the second on and leaves the pipeline as $`X[11]`$.
+- **Compare it with Film 1.** There the words rest, and only eight of them move in a clock. Here all words move on in every clock. The memory shows both towers at the end of the transform; the pipeline gives them out one after the other, $`X[38]`$ in clock 24 and $`X[11]`$ in clock 51.
 
 ---
 
@@ -539,9 +618,9 @@ For $`N=4096`$ four words per clock are enough: 12 adders and 4 full multipliers
 | pipeline → memory-based | the butterfly, the twiddle factors, a storage of about $`N\,`$ words | $`\nu\,`$ butterflies become one; delays become addresses, so interim results rest and no longer move; the stream becomes passes; new parts are the bank map and the rotators |
 | radix 8 → radix 2³ | every addition, every rotation, the storage | one unit of 24 adders becomes three levels with interim results between them; the levels can be folded, used in part, and spread over time |
 
-<img src="figures/24-timetables.svg" width="960" height="806" alt="The 64 lines of the flow graph with the clock as horizontal axis, for R8SDF, R2 cubed SDF, R8MDC and three memory-based processors. The butterflies are the same, only their clocks differ.">
+<img src="figures/25-timetables.svg" width="960" height="806" alt="The 64 lines of the flow graph with the clock as horizontal axis, for R8SDF, R2 cubed SDF, R8MDC and three memory-based processors. The butterflies are the same, only their clocks differ.">
 
-**Figure 24.** One flow graph, six timetables: every clock of every machine in one picture. Each panel has the 64 lines of Figure 4 or Figure 17, with the clock running to the right. A comb stands at the clock in which its butterfly works. A line starts when its word arrives and ends when its result leaves.
+**Figure 25.** One flow graph, six timetables: every clock of every machine in one picture. Each panel has the 64 lines of Figure 4 or Figure 17, with the clock running to the right. A comb stands at the clock in which its butterfly works. A line starts when its word arrives and ends when its result leaves.
 
 - **The combs are the same** in all machines of one radix. Only their clocks differ. This is what folding does.
 - **A pipeline with one word per clock** draws a parallelogram: every word stays for 63 clocks. In a stream the next transform fits exactly behind it, so no register is ever empty.
@@ -586,9 +665,9 @@ The numbers are for $`N=64`$; the rule for $`N=8^{\nu}`$ stands in brackets wher
 
 R2³MDC is the radix-2³ version of the commutator pipeline of section 2.3 [6]; with 8 words per clock it has the same adders, full multipliers and registers as R8MDC. A continuous stream needs a second memory of $`N\,`$ words in the memory-based designs. A single transform takes 1, 3 or 7 clocks more than the table says for $`P=4`$, 2 or 1 (Figure 22), because the last words are still in the registers of the folded butterfly.
 
-<img src="figures/25-comparison.svg" width="960" height="566" alt="Two logarithmic charts for N = 512: complex adders and full multipliers against words per clock. The designs lie on lines of equal adder use: 12.5, 50 and 100 percent.">
+<img src="figures/26-comparison.svg" width="960" height="566" alt="Two logarithmic charts for N = 512: complex adders and full multipliers against words per clock. The designs lie on lines of equal adder use: 12.5, 50 and 100 percent.">
 
-**Figure 25.** All designs for $`N=512`$ in one picture. A point further to the left on the same line is the same design idea, folded further.
+**Figure 26.** All designs for $`N=512`$ in one picture. A point further to the left on the same line is the same design idea, folded further.
 
 - **(a)** In the adders there are only three lines. R8SDF stands alone at 12.5 %. The one-word versions of radix 2³ share the 50 % line. All others use their adders in every clock.
 - **(b)** The multipliers do not depend on the radix, only on the kind of machine. In a memory-based processor they rest during the last pass, so its line lies higher.
@@ -641,9 +720,9 @@ Five parts of the code decide what kind of machine it is. They have the numbers 
 //  => memory-based  at an address    word[wa] <= d: the word rests until it is recalled
 ```
 
-<img src="figures/26-verilog-three-machines.svg" width="960" height="793" alt="Small drawings of the radix-8 flow graph, pipeline and memory-based processor with the numbers 1 to 5, and below them the Verilog lines of each machine for the five crucial parts.">
+<img src="figures/27-verilog-three-machines.svg" width="960" height="793" alt="Small drawings of the radix-8 flow graph, pipeline and memory-based processor with the numbers 1 to 5, and below them the Verilog lines of each machine for the five crucial parts.">
 
-**Figure 26.** The same five places in three machines, in the hardware and in the code.
+**Figure 27.** The same five places in three machines, in the hardware and in the code.
 
 - **[1] Where an interim result waits.** This is the heart of the difference. On a wire it does not wait at all. In a pipeline the assignment `place[i] <= place[i-1]` moves every word in every clock. In a memory `word[wa] <= d` stores a word once, and `word[ra]` recalls it when the address comes back.
 - **[2] How the eight words meet.** The port list of the same butterfly shows it. The flow graph connects lines, the pipeline connects the ends of its delays and the input, and the memory-based processor computes an address for every bank.
@@ -743,9 +822,9 @@ localparam [3:0] LAST = 4'd7 + PIPE[3:0];
 
 Each radix-2³ file is its radix-8 partner with a few lines changed.
 
-<img src="figures/27-verilog-radix-2-3.svg" width="960" height="630" alt="Small drawings of the radix-2 cubed flow graph, pipeline and memory-based processor, and below them the Verilog lines that go and the lines that come when the radix-8 butterfly is opened.">
+<img src="figures/28-verilog-radix-2-3.svg" width="960" height="630" alt="Small drawings of the radix-2 cubed flow graph, pipeline and memory-based processor, and below them the Verilog lines that go and the lines that come when the radix-8 butterfly is opened.">
 
-**Figure 27.** The lines that go (−) and the lines that come (+) when the butterfly is opened.
+**Figure 28.** The lines that go (−) and the lines that come (+) when the butterfly is opened.
 
 - **[3] The butterfly.** One block `butterfly8` becomes three levels. In the pipeline the test "the digit is 7" becomes three tests of one bit each: `digit[2]`, `digit[1]` and `digit[0]`.
 - **[1] The delays.** Seven delays of `D` words become three delays of `4*D`, `2*D` and `D` words. The flow graph and the memory keep their storage as it is.
@@ -757,22 +836,22 @@ The smallest processor, [`fft64_r23_memory_1`](rtl/radix2_3/fft64_r23_memory_1.v
 
 Follow one word through the three machines: it comes in as the sample $`x[19]`$, becomes the interim result $`A[2,3]`$ and leaves as the result $`X[26]`$. In the waveforms the three scenarios have three shapes.
 
-<a id="figure-28"></a>
+<a id="figure-29"></a>
 
-<img src="figures/28-verilog-waveforms.svg" width="960" height="900" alt="Waveforms of the radix-8 machines. In the flow graph word 19 is a column in clock 0. In the pipeline it is a staircase from clock 59 to clock 82. In the memory-based processor it is a bar: one address holds the sample, then the interim result, then the result.">
+<img src="figures/29-verilog-waveforms.svg" width="960" height="900" alt="Waveforms of the radix-8 machines. In the flow graph word 19 is a column in clock 0. In the pipeline it is a staircase from clock 59 to clock 82. In the memory-based processor it is a bar: one address holds the sample, then the interim result, then the result.">
 
-**Figure 28.** Word 19 in the waveforms of the simulation, with `PIPE = 0`. The number in a cell is the line of the word. The round numbers are the crucial parts of section 6.1.
+**Figure 29.** Word 19 in the waveforms of the simulation, with `PIPE = 0`. The number in a cell is the line of the word. The round numbers are the crucial parts of section 6.1.
 
 - **A column.** In the flow graph all signals hold the word in the same clock, from `x[19]` to `y[19]`.
 - **A staircase.** In the pipeline butterfly 1 makes the interim result in clock 59. Then one register after the other holds it, until butterfly 2 takes it from `gate[4]` in clock 79.
-- **A bar.** In the memory-based processor the butterfly makes it in clock 67, and row 2 of bank 5 holds it from clock 68 to clock 74. The same place holds the sample before and the result afterwards. This machine loads 64 samples first, so clock 3 of [Film 6](#film-6) is clock 67 here.
+- **A bar.** In the memory-based processor the butterfly makes it in clock 67, and row 2 of bank 5 holds it from clock 68 to clock 74. The same place holds the sample before and the result afterwards. This machine loads 64 samples first, so clock 3 of [Film 7](#film-7) is clock 67 here.
 
 The same picture opens in a waveform viewer:
 
 ```bash
 sudo apt install iverilog gtkwave
 make wave                       # simulates and writes build/fft64.vcd
-gtkwave tb/word-19.gtkw         # opens it with the signals of Figure 28
+gtkwave tb/word-19.gtkw         # opens it with the signals of Figure 29
 ```
 
 GTKWave then shows the name of every word in place of its value, and word 19 in blue. The names are the lines of the flow graph: `A[19]` is $`A[2,3]`$, and `C[19]` is the same word behind its twiddle factor. In any other viewer, clock $`t`$ ends with the rising edge at $`45+10\,t`$ ns.
@@ -834,10 +913,10 @@ make lint synth                 # strict check and resources, need Verilator and
 | [`rtl/`](rtl) | the machines in Verilog: [`radix8/`](rtl/radix8), [`radix2_3/`](rtl/radix2_3) and the [`parts/`](rtl/parts) that they share |
 | [`tb/`](tb) | the testbenches, the test vectors, the signal list for GTKWave and the synthesis script with its results |
 | [`traces/`](traces) | complete tables for $`N=64`$: every word, address, bank, slot and twiddle exponent at every clock, for eight machines |
-| [`figures/`](figures) | the 28 figures and the 11 films; every one is an SVG file that also works on slides and web pages |
+| [`figures/`](figures) | the 29 figures and the 15 films; every one is an SVG file that also works on slides and web pages. A program that cannot play a film shows one clock of it |
 | [`clock-by-clock.html`](clock-by-clock.html) | all films on one page, with buttons to stop and to go one clock forward or back |
 | [`drawing/`](drawing) | the scripts that draw the figures and films from the models; the typeface is IBM Plex (SIL Open Font License) |
-| [`tests/`](tests) | flow graphs for $`N=8`$ to 4096, pipelines for 64 to 4096, and memory-based processors for all powers of two from 8 to 4096 with 1, 2, 4 and 8 words per clock; the place of every word in the films and the waiting time of every interim result; the Verilog machines, if Icarus Verilog is installed |
+| [`tests/`](tests) | flow graphs for $`N=8`$ to 4096, pipelines for 64 to 4096, and memory-based processors for all powers of two from 8 to 4096 with 1, 2, 4 and 8 words per clock; the place and the value of every word in the films and the waiting time of every interim result; the Verilog machines, if Icarus Verilog is installed |
 
 ## References
 

@@ -1,5 +1,5 @@
 // Radix-2^3 FFT, N = 64, as a memory-based processor for one word per clock: one memory of 64 words and one stage of
-// the pipeline with short delays of 4, 2 and 1 words. See Figure 22 (P = 1) and Film 11.
+// the pipeline with short delays of 4, 2 and 1 words. See Figure 22 (P = 1) and Film 12.
 //
 // load     64 clocks with in_valid = 1: sample n goes to address n. In the same clock the result of the last transform
 //          leaves this address, so the results come out in the order of the lines: X[0], X[32], X[16], ...

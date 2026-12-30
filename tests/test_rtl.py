@@ -165,7 +165,7 @@ LEVELS = [levels(x) for x in X]
 @icarus
 @pytest.mark.parametrize("name", ["r8sdf", "r23sdf"])
 def test_registers_of_the_pipelines(log, name):
-    """Figures 6 and 18, Films 2 and 8: every register holds the word that the model says, at every clock."""
+    """Figures 6 and 18, Films 3 and 9: every register holds the word that the model says, at every clock."""
     trace = (run_r8sdf if name == "r8sdf" else run_r23sdf)(np.ones(T * N), N)[1]
     level = [s for s, L in enumerate((32, 16, 8, 4, 2, 1)) for _ in range(L)]
     seen = 0
@@ -186,7 +186,7 @@ def test_registers_of_the_pipelines(log, name):
 
 @icarus
 def test_registers_of_the_commutator(log):
-    """Figure 8 and Film 3."""
+    """Figure 8 and Film 4."""
     trace = run_r8mdc(np.ones(T * N), N)[1]
     for t in range(T * 8):
         before, behind = trace[t]["state"][0]
@@ -199,7 +199,7 @@ def test_registers_of_the_commutator(log):
 @icarus
 @pytest.mark.parametrize("name,element,P", [("memory8", "radix8", 8), ("memory23", "radix2^3", 8), ("memory1", "radix2^3", 1)])
 def test_memory_words(log, name, element, P):
-    """Films 6, 10 and 11: every address holds the word that the model says, at every clock."""
+    """Films 7, 11 and 12: every address holds the word that the model says, at every clock."""
     after, final = (B, Y) if element == "radix8" else ([v[3][1] for v in LEVELS], [v[6][1] for v in LEVELS])
     trace = run_memory_fft(np.ones(N), P, element)[1]
     block, k, memory, seen = -1, 0, [None] * N, 0
@@ -226,7 +226,7 @@ def test_memory_words(log, name, element, P):
 
 @icarus
 def test_waveforms(tmp_path):
-    """Figure 28 and the files for GTKWave come from the simulation. Word 19 is a column, a staircase and a bar."""
+    """Figure 29 and the files for GTKWave come from the simulation. Word 19 is a column, a staircase and a bar."""
     os.makedirs(tmp_path / "build")
     simulate(tmp_path, "tb_fft64", sources(), "-DWAVE")
     vcd = waves.read_vcd(tmp_path / "build" / "fft64.vcd")
@@ -294,12 +294,15 @@ def test_code_in_the_figures():
 
 
 def test_code_in_the_readme():
-    """The text below Figure 26 is the code of the files."""
+    """The text below Figure 27 and the four lines below Film 13 are the code of the files."""
     text = read("README.md").split("<summary>The five parts as text</summary>")[1].split("</details>")[0]
     pieces = re.findall(r"^// (?:flow graph|pipeline|memory-based), (\S+\.v): .*?\n(.*?)(?=^\n|^```)", text, re.M | re.S)
     assert len(pieces) == 15
     for name, code in pieces:
         inside(code, read("rtl", *name.split("/")))
+    control = read("README.md").split("<!-- control -->")[1].split("<!-- end of control -->")[0].split("```verilog")[1].split("```")[0]
+    assert len(control.strip().splitlines()) == 4              # the four lines of section 4.6
+    inside(re.sub(r"//.*", "", control), read("rtl", "radix2_3", "fft64_r23_memory.v"))
 
 
 def test_every_file_compares_the_three_scenarios():

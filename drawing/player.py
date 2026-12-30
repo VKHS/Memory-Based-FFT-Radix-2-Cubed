@@ -2,17 +2,21 @@
 from html import escape
 
 FILMS = [                                # file, group, name
-    ("film-01-fft", "Radix 8", "The FFT itself"),
-    ("film-02-r8sdf", "Radix 8", "R8SDF pipeline"),
-    ("film-03-r8mdc", "Radix 8", "R8MDC pipeline"),
-    ("film-04-belt-and-shelf", "From pipeline to memory", "Belt and shelf"),
-    ("film-05-stored-and-recalled", "From pipeline to memory", "Stored and recalled"),
-    ("film-06-memory-radix-8", "From pipeline to memory", "Memory-based, radix 8"),
-    ("film-07-butterfly-opens", "From radix 8 to radix 2³", "The butterfly opens"),
-    ("film-08-r2-3sdf", "From radix 8 to radix 2³", "R2³SDF pipeline"),
-    ("film-09-same-clock", "From radix 8 to radix 2³", "Both on the same clock"),
-    ("film-10-memory-radix-2-3", "Radix 2³ in memory", "8 words per clock"),
-    ("film-11-one-word", "Radix 2³ in memory", "1 word per clock"),
+    ("film-01-processor-in-3d", "A signal in radix 2³", "Processor in 3D"),
+    ("film-13-four-bits", "A signal in radix 2³", "Four control bits"),
+    ("film-14-slow-motion", "A signal in radix 2³", "One clock in slow motion"),
+    ("film-15-pipeline-in-3d", "A signal in radix 2³", "Pipeline in 3D"),
+    ("film-02-fft", "Radix 8", "The FFT itself"),
+    ("film-03-r8sdf", "Radix 8", "R8SDF pipeline"),
+    ("film-04-r8mdc", "Radix 8", "R8MDC pipeline"),
+    ("film-05-belt-and-shelf", "From pipeline to memory", "Belt and shelf"),
+    ("film-06-stored-and-recalled", "From pipeline to memory", "Stored and recalled"),
+    ("film-07-memory-radix-8", "From pipeline to memory", "Memory-based, radix 8"),
+    ("film-08-butterfly-opens", "From radix 8 to radix 2³", "The butterfly opens"),
+    ("film-09-r2-3sdf", "From radix 8 to radix 2³", "R2³SDF pipeline"),
+    ("film-10-same-clock", "From radix 8 to radix 2³", "Both on the same clock"),
+    ("film-11-memory-radix-2-3", "Radix 2³ in memory", "8 words per clock"),
+    ("film-12-one-word", "Radix 2³ in memory", "1 word per clock"),
 ]
 
 PAGE = """<!DOCTYPE html>
@@ -34,6 +38,8 @@ nav { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-bottom: 14px; }
 button, select { font: inherit; font-size: 15px; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 9px; padding: 7px 13px; cursor: pointer; }
 button:hover, select:hover { border-color: #a9b4c7; }
 button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--busy); outline-offset: 2px; }
+nav button b { font-weight: 600; color: #7685a3; margin-right: 2px; }
+nav button[aria-pressed="true"] b { color: #c9d3e6; }
 nav button[aria-pressed="true"] { background: var(--busy); border-color: var(--busy); color: #fff; }
 #film { background: #fbfcfe; border-radius: 16px; min-height: 200px; }
 #film svg { display: block; width: 100%; height: auto; }
@@ -46,7 +52,7 @@ nav button[aria-pressed="true"] { background: var(--busy); border-color: var(--b
 <body>
 <main>
 <h1>FFT processors, clock by clock</h1>
-<p>Eleven films of a 64-point FFT. Stop a film, then go one clock forward or back. The keys are space, left and right.</p>
+<p>Fifteen films of a 64-point FFT. The numbers are those of the README. Stop a film, then go one clock forward or back. The keys are space, left and right.</p>
 <nav id="tabs">@TABS@</nav>
 <div id="film"></div>
 <div class="bar">
@@ -116,6 +122,6 @@ def page(svgs):
         if g != group:
             tabs += ("</div>" if group else "") + f'<div class="group"><span>{g}</span>'
             group = g
-        tabs += f'<button data-film="{name}">{escape(title)}</button>'
+        tabs += f'<button data-film="{name}"><b>{int(name[5:7])}</b> {escape(title)}</button>'
     films = "\n".join(f'<script type="text/plain" id="{n}">{svgs[n].strip()}</script>' for n, _, _ in FILMS)
     return PAGE.replace("@TABS@", tabs + "</div>").replace("@FILMS@", films).replace("@FIRST@", FILMS[0][0])

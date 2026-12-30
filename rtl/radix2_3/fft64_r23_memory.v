@@ -1,5 +1,5 @@
 // Radix-2^3 FFT, N = 64, as a memory-based processor for eight words per clock: the open butterfly between the same
-// eight banks. See Figure 21 and Film 10.
+// eight banks. See Figure 21 and Film 11.
 //
 // load     64 clocks with in_valid = 1: sample n goes to address n. In the same clock the result of the last transform
 //          leaves this address, so the results come out in the order of the lines: X[0], X[32], X[16], ...

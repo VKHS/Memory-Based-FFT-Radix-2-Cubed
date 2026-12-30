@@ -1,5 +1,5 @@
 // Radix-8 FFT, N = 64, as a pipeline for eight words per clock (R8MDC): both butterflies work in every clock.
-// See Figure 8 and Film 3.
+// See Figure 8 and Film 4.
 //
 // Lane m takes the samples of the lines 8 m + t at the clocks t = 0 to 7. The results of the lines 8 k0 + 0 to 8 k0 + 7
 // leave together at clock 7 + k0 (PIPE = 0). A clock without new samples (in_valid = 0) stops the pipeline.

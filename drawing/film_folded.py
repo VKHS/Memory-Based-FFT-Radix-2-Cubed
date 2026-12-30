@@ -53,7 +53,7 @@ def film(T):
     clocks = len(trace)                  # 135
     f = Film(T, 560, "The smallest radix-2^3 processor, clock by clock",
              "Film. One memory of 64 words and a small pipeline with loops of four, two and one registers. In every clock one word leaves the "
-             "memory and one result returns to it.", clocks + WAIT, SECONDS, start=clocks + WAIT - 0.6, active=clocks)
+             "memory and one result returns to it.", clocks + WAIT, SECONDS, start=clocks + WAIT - 0.6, active=clocks, still=27.5)
     c = f.c
     digit = lambda b: bitrev(b, 3)
     read = visits(trace)

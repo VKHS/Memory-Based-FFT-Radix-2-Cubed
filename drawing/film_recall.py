@@ -43,7 +43,7 @@ def film(T):
     f = Film(T, 560, "Interim results: stored and recalled",
              "Film. In the clocks 0 to 7 the butterfly stores eight results per clock in eight different banks. In the clocks 8 to 15 it recalls "
              "them in another order: the eight words of one row. A circle around each word grows while it waits.",
-             16 + PAUSE, 2.8, start=16 + PAUSE - 0.5, active=16)
+             16 + PAUSE, 2.8, start=16 + PAUSE - 0.5, active=16, still=10.45)
     c = f.c
     c.text(28, 40, "Interim results: stored in one order, recalled in another", 18, T.ink, weight=600)
     c.text(28, 62, "Both blocks are the same butterfly at two times. A word shows $k_0$, $n_0$ and a circle that grows while it waits.",

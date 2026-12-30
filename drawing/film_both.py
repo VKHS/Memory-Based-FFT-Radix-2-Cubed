@@ -27,7 +27,7 @@ def film(T):
     f = Film(T, 684, "Radix 8 and radix 2^3 on the same clock",
              "Film. Stage 1 of both pipelines in the same stream. Eight words of one butterfly are coloured. In R8SDF they meet in clock 59; in "
              "R2^3SDF they meet in pairs in twelve small butterflies. A bar counts the 24 additions.",
-             LOOP, SECONDS, start=30.4)
+             LOOP, SECONDS, start=30.4, still=67.5)
     c = f.c
     c.text(28, 40, "Radix 8 and radix 2³ on the same clock", 18, T.ink, weight=600)
     c.text(28, 62, "Coloured: the eight words $x[3],\\,x[11],\\,\\dots,\\,x[59]$ of one butterfly. All other words of the stream are empty circles.", 13.5, T.ink2)

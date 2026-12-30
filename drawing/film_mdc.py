@@ -62,7 +62,7 @@ def film(T):
     f = Film(T, 560, "R8MDC, clock by clock",
              "Film. Eight lanes carry eight words per clock through two radix-8 butterflies. Between them the words of one butterfly wait "
              "on different lanes, change lanes in a rotating switch and gather in one column for the second butterfly.",
-             PERIOD, 2.2, start=PERIOD - EARLY - 0.4, early=EARLY)
+             PERIOD, 2.2, start=PERIOD - EARLY - 0.4, early=EARLY, still=6.5)
     c = f.c
     c.text(28, 40, "R8MDC, clock by clock", 18, T.ink, weight=600)
     c.text(28, 62, "Eight words enter in every clock. The columns dissolve before the switch and gather anew behind it.", 13.5, T.ink2)

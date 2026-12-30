@@ -72,7 +72,7 @@ def film(T):
     f = Film(T, 568, "Opening the radix-8 butterfly",
              "Film. Eight words enter a closed radix-8 butterfly and leave it as eight results. Then the block opens: three levels of "
              "radix-2 butterflies. After level I every word contains two inputs, after level II four, after level III all eight.",
-             END, 1.75, start=END - 0.3, unit="step")
+             END, 1.75, start=END - 0.3, unit="step", still=14.2)
     c = f.c
     M = contents()
     c.text(28, 40, "From radix 8 to radix 2³: the butterfly opens", 18, T.ink, weight=600)

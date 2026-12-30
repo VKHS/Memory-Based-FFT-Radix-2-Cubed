@@ -14,6 +14,7 @@ from models.flowgraph import (bitrev, butterfly8, count_rotations, octrev, radix
                               run_radix8, twiddle)
 from models.memory_based import bank_of, digits, pass_radices, run_memory_fft, slot_address
 from models.pipelines import run_r23mdc, run_r23sdf, run_r8mdc, run_r8sdf
+from models.values import STATIONS, memory_path, pipeline_path, signal, tone
 
 POWERS_OF_8 = [64, 512, 4096]
 POWERS_OF_2 = [1 << n for n in range(3, 13)]
@@ -195,6 +196,49 @@ def test_memory_radix_2_3(N, P):
     assert info["words"] == (8 - P if P > 1 else 7) and info["adders"] == {8: 24, 4: 12, 2: 6, 1: 6}[P]
     if N >= 64:
         assert info["multipliers"] == {8: 7, 4: 4, 2: 2, 1: 1}[P]
+
+
+def test_values_of_every_word():
+    """Section 4.6: the values in the films are those of the simulated processor, and nothing changes the energy."""
+    for x in (noise(64), signal()):
+        F, path = np.fft.fft(x), memory_path(x)
+        _, trace, info = run_memory_fft(x, 8)
+        for row, seen in zip(path, trace, strict=True):
+            assert row["addr"] == seen["read"]["addr"] == seen["write"]["addr"] and row["exp"] == seen["write"]["exp"]
+            assert abs((abs(row["memory"]) ** 2).sum() - (abs(x) ** 2).sum()) < 1e-9
+        assert close(path[7]["memory"] * 8 ** 0.5, info["images"][1])
+        assert close(path[15]["memory"] * 8, info["images"][2]) and close(path[15]["memory"] * 8, [F[bitrev(a, 6)] for a in range(64)])
+        added, turned = pipeline_path(x)               # the pipeline makes the same values, level by level
+        for t, row in enumerate(path):
+            s = 3 * (t // 8)
+            line = [turned[s], added[s + 1], turned[s + 1], added[s + 2], turned[s + 2], added[s + 3], turned[s + 3]]
+            for station, values in zip(STATIONS, line, strict=True):
+                assert close(row["values"][station], values[row["addr"]])
+
+
+def test_signal_of_section_4_6():
+    """Two tones: two rows after stage 1, two words at the end, and what the slow motion of clock 3 shows."""
+    x = signal()
+    assert np.allclose([abs(x).min(), abs(x).max()], [0.4, 1.6], atol=1e-3)
+    path = memory_path(x)
+    full = lambda v: [a for a in range(64) if abs(v[a]) > 1e-9]
+    assert full(path[7]["memory"]) == list(range(24, 32)) + list(range(48, 56)) and [bitrev(r, 3) for r in (3, 6)] == [6, 3]
+    assert full(path[15]["memory"]) == [25, 52] and [bitrev(a, 6) for a in (25, 52)] == [38, 11]
+    assert np.allclose(abs(path[15]["memory"][[25, 52]]), [4.8, 8.0])
+    for t, row in enumerate(path):                     # which clock fills which place
+        new = [a for a in row["addr"] if abs(row["memory"][a]) > 1e-9]
+        assert new == ([24 + t, 48 + t] if t < 8 else {11: [25], 14: [52]}.get(t, []))
+    assert path[3]["exp"] == [0, 12, 6, 18, 3, 15, 9, 21]
+    blue, purple = (memory_path(tone(*q))[3]["values"] for q in ((11, 1.0, 0.0), (38, 0.6, 1.0)))
+    words = lambda v: [m for m in range(8) if abs(v[m]) > 1e-9]
+    assert [len(words(path[3]["values"][q])) for q in ("recalled", "I", "II", "III")] == [8, 8, 4, 2]
+    assert words(purple["I"]) == [0, 1, 2, 3] and words(blue["I"]) == [4, 5, 6, 7]
+    assert words(purple["III"]) == [3] and words(blue["III"]) == [6]
+    sizes = abs(np.array(pipeline_path(x)[0]))         # the two words with a flag in the pipeline film
+    assert np.allclose(sizes[:, 19].round(1), [1.4, 0.8, 1.2, 0, 0, 0, 0]) and np.allclose(sizes[:, 52].round(1), [1.5, 1.4, 2.0, 2.8, 4.0, 5.7, 8.0])
+    trace = run_r23sdf(np.ones(192), 64)[1]
+    leaves = {row["X"][1]: row["clock"] % 64 for row in trace if "X" in row and row["clock"] >= 128}
+    assert leaves[38] == 24 and leaves[11] == 51
 
 
 def test_bank_rules():

@@ -3,7 +3,7 @@
     make wave                  simulates and writes build/fft64.vcd
     python tb/waves.py         reads this file and writes
 
-        tb/word-19.csv         the clocks at which every signal holds a word (Figure 28)
+        tb/word-19.csv         the clocks at which every signal holds a word (Figure 29)
         tb/word-19.gtkw        the same signals for GTKWave, in the same order
         tb/words.txt           the name of every value, GTKWave shows it in place of the value
 
