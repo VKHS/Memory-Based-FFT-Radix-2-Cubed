@@ -4,6 +4,8 @@
 
 Abdolvahab Khalili Sadaghiani · [ORCID 0000-0003-4870-2768](https://orcid.org/0000-0003-4870-2768) · [MIT License](LICENSE)
 
+The author's papers on FFT and DCT processors are the [references 12 to 18](#author-papers).
+
 <a id="film-1"></a>
 
 <img src="figures/film-01-processor-in-3d.svg" width="960" height="700" alt="Film: 64 samples of two tones fall into eight memory banks and stand there as pillars. In every clock eight pillars pass the read rotator, three rows of arches, the twiddle factors and the write rotator and fly back to their places. After sixteen clocks two towers are left, X[11] and X[38].">
@@ -920,6 +922,8 @@ make lint synth                 # strict check and resources, need Verilator and
 
 ## References
 
+**The FFT and its hardware**
+
 1. J. W. Cooley, J. W. Tukey, "An algorithm for the machine calculation of complex Fourier series," *Mathematics of Computation*, 1965. [doi:10.1090/S0025-5718-1965-0178586-1](https://doi.org/10.1090/S0025-5718-1965-0178586-1)
 2. G. D. Bergland, "A fast Fourier transform algorithm using base 8 iterations," *Mathematics of Computation*, 1968. [doi:10.1090/S0025-5718-1968-0226899-X](https://doi.org/10.1090/S0025-5718-1968-0226899-X)
 3. E. H. Wold, A. M. Despain, "Pipeline and parallel-pipeline FFT processors for VLSI implementations," *IEEE Transactions on Computers*, 1984. [doi:10.1109/TC.1984.1676458](https://doi.org/10.1109/TC.1984.1676458)
@@ -931,6 +935,11 @@ make lint synth                 # strict check and resources, need Verilator and
 9. D. Cohen, "Simplified control of FFT hardware," *IEEE Transactions on Acoustics, Speech, and Signal Processing*, 1976. [doi:10.1109/TASSP.1976.1162854](https://doi.org/10.1109/TASSP.1976.1162854)
 10. L. G. Johnson, "Conflict free memory addressing for dedicated FFT hardware," *IEEE Transactions on Circuits and Systems II*, 1992. [doi:10.1109/82.142032](https://doi.org/10.1109/82.142032)
 11. B. G. Jo, M. H. Sunwoo, "New continuous-flow mixed-radix (CFMR) FFT processor using novel in-place strategy," *IEEE Transactions on Circuits and Systems I*, 2005. [doi:10.1109/TCSI.2005.846667](https://doi.org/10.1109/TCSI.2005.846667)
+
+<a id="author-papers"></a>
+
+**Papers by the author of this page**
+
 12. A. Khalili Sadaghiani, B. Forouzandeh, "High-performance power spectral/bispectral estimator for biomedical signal processing applications using novel memory-based FFT processor," *Integration*, 2024. [doi:10.1016/j.vlsi.2024.102241](https://doi.org/10.1016/j.vlsi.2024.102241)
 13. A. Khalili Sadaghiani, S. Sheikhaei, B. Forouzandeh, "Low complexity multiplierless Welch estimator based on memory-based FFT," *Journal of Circuits, Systems and Computers*, 2022. [doi:10.1142/S0218126622200031](https://doi.org/10.1142/S0218126622200031)
 14. A. Khalili Sadaghiani, S. Sheikhaei, "Hardware implementation of high speed Bartlett spectral density estimator based on R4MDC FFT," *Iranian Conference on Electrical Engineering (ICEE)*, 2019. [doi:10.1109/IranianCEE.2019.8786645](https://doi.org/10.1109/IranianCEE.2019.8786645)

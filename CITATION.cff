@@ -65,3 +65,27 @@ references:
     end: "1522"
     year: 2019
     doi: "10.1109/IranianCEE.2019.8786645"
+  - type: article
+    title: "Novel low-power pipelined DCT processor for real-time IoT applications"
+    authors:
+      - {family-names: "Khalili Sadaghiani", given-names: "AbdolVahab"}
+      - {family-names: "Forouzandeh", given-names: "Behjat"}
+    journal: "Journal of Real-Time Image Processing"
+    year: 2023
+    doi: "10.1007/s11554-023-01304-9"
+  - type: article
+    title: "Low-power hardware-efficient memory-based DCT processor"
+    authors:
+      - {family-names: "Khalili Sadaghiani", given-names: "AbdolVahab"}
+      - {family-names: "Forouzandeh", given-names: "Behjat"}
+    journal: "Journal of Real-Time Image Processing"
+    year: 2022
+    doi: "10.1007/s11554-022-01243-x"
+  - type: conference-paper
+    title: "An optimized hardware design for high speed 2D-DCT processor based on modified Loeffler architecture"
+    authors:
+      - {family-names: "Khalili Sadaghiani", given-names: "AbdolVahab"}
+      - {family-names: "Ghanbari", given-names: "Mohammad"}
+    collection-title: "27th Iranian Conference on Electrical Engineering (ICEE)"
+    year: 2019
+    doi: "10.1109/IranianCEE.2019.8786608"
