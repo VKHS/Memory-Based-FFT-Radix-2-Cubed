@@ -4,7 +4,7 @@
 
 Abdolvahab Khalili Sadaghiani · [ORCID 0000-0003-4870-2768](https://orcid.org/0000-0003-4870-2768) · [MIT License](LICENSE)
 
-The author's papers on FFT and DCT processors are the [references 12 to 18](#author-papers).
+The author's papers on FFT and DCT processors are the [references 12 to 18](#author-papers). The sister page [Memory-based FFT in radix 2⁴](https://github.com/VKHS/Memory-Based-FFT-Radix-2-to-the-Fourth) goes the same way with 256 points and [compares the two](https://github.com/VKHS/Memory-Based-FFT-Radix-2-to-the-Fourth#family).
 
 <a id="film-1"></a>
 
@@ -683,6 +683,8 @@ R2³MDC is the radix-2³ version of the commutator pipeline of section 2.3 [6]; 
 | stream with 2, 4 or 8 words per clock | R2³MDC, or R8MDC for 8 words | 24, 48 or 96 adders; 6, 12 or 21 full multipliers; about 4090 words |
 | low data rate, or many transform lengths on one machine | memory-based radix 2³ with $`P=1`$ or 2 | 6 adders, 1 or 2 full multipliers, 4096 words |
 | one block as fast as one butterfly allows | memory-based with $`P=8`$; closed and open butterfly are equal, only the open one accepts lengths other than $`8^{\nu}`$ | 24 adders, 7 full multipliers, 2048 clocks |
+
+Radix 2⁴ opens a radix-16 butterfly in the same way. For 256, 2048 or 4096 points its pipeline needs one full multiplier less than radix 2³. The [sister page](https://github.com/VKHS/Memory-Based-FFT-Radix-2-to-the-Fourth#family) compares the two for more lengths.
 
 ### 5.5 The same machines in published designs
 
